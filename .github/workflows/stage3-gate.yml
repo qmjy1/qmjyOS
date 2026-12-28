@@ -117,10 +117,16 @@ jobs:
             if grep -q "KERNEL PANIC" "$log"; then
               rip=$(grep -o 'RIP: 0x[0-9A-Fa-f]*' "$log" | head -1 | awk '{print $2}')
               echo "log=$log rip=$rip" | tee -a "$E/PANIC.txt"
-              if [ -n "$rip" ] && [ -f kernel64.elf ]; then
-                sym=$(llvm-addr2line -f -C -e kernel64.elf "$rip" 2>&1 | tr '\n' ' ')
-                echo "symbol=$sym" | tee -a "$E/PANIC.txt"
-                echo "::error::PANIC $(basename "$(dirname "$log")") rip=$rip -> $sym"
+              image=kernel64.elf
+              case "$log" in
+                *uefi*) image=kernel64-uefi.elf ;;
+              esac
+              if [ -n "$rip" ] && [ -f "$image" ]; then
+                sym=$(llvm-addr2line -f -C -e "$image" "$rip" 2>&1 | tr '\n' ' ')
+                echo "image=$image symbol=$sym" | tee -a "$E/PANIC.txt"
+                echo "::error::PANIC $(basename "$(dirname "$log")") image=$image rip=$rip -> $sym"
+              elif [ -n "$rip" ]; then
+                echo "symbol=UNRESOLVED missing-image=$image" | tee -a "$E/PANIC.txt"
               fi
               grep -n -m 3 -E 'Exception|Vector|Error Code|RIP:' "$log" | tr -d '\r' | tee -a "$E/PANIC.txt"
             fi
@@ -137,7 +143,7 @@ jobs:
           # Full SMP logs reach tens of MiB per run; keep them verbatim but
           # gzipped so the evidence branch stays usable.
           find "$out/test-evidence" \( -name 'serial-*.log' -o -name 'debugcon-*.log' \) -exec gzip -9 {} \; 2>/dev/null || true
-          for f in kernel64.elf kernel.elf kernel64.bin; do [ -f "$f" ] && cp "$f" "$out/"; done
+          for f in kernel64.elf kernel64-uefi.elf kernel.elf kernel64.bin; do [ -f "$f" ] && cp "$f" "$out/"; done
           for f in System.map kernel64.map; do [ -f "$f" ] && cp "$f" "$out/"; done
           printf 'run=%s\nbranch=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$BRANCH" "$GITHUB_SHA" > "$out/RUN.txt"
           git config user.name "qmjyOS stage3 gate"
