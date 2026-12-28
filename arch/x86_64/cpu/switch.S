@@ -30,9 +30,15 @@ switch_to:
      */
     mov %rsi, %r13
     mov %rsp, (%rdi)
-    sub $8, %rsp
+    /*
+     * Switch to the destination stack before publishing a woken task.  The
+     * outgoing stack is now fully parked and no longer touched by this CPU.
+     * Align the destination stack for the C hook, then restore its exact saved
+     * RSP before popping the destination context.
+     */
+    mov %r13, %rsp
+    and $-16, %rsp
     call task_context_switch_saved
-    add $8, %rsp
     mov %r13, %rsp
 
     pop %r15
