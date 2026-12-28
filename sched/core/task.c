@@ -16,7 +16,6 @@
 extern void switch_to(struct context **old_ctx, struct context *new_ctx);
 extern void task_trampoline(void);
 extern void ring3_enter(uint64_t user_rsp, uint64_t user_rip);
-extern uint64_t *ring3_saved_kernel_rsp_ptr;
 extern void qm_x86_64_tss_set_rsp0(uint64_t rsp0)
     __attribute__((weak));
 
@@ -46,6 +45,7 @@ extern void qm_smp_stress_note_wake_requeue_failed(void) __attribute__((weak));
 
 static struct task tasks[TASK_COUNT];
 static struct task idle_tasks[QM_SCHED_MAX_CPUS];
+static uint64_t *g_ring3_saved_kernel_rsp_slots[QM_SCHED_MAX_CPUS];
 struct task *current_task = 0;
 static unsigned int cpu_index[QM_SCHED_MAX_CPUS];
 static uint32_t task_quantum_elapsed = 0;
@@ -106,6 +106,20 @@ static uint32_t task_local_cpu_id(void)
 static uint32_t task_ready_cpu_id(void)
 {
     return qm_sched_cpu_logical_id();
+}
+
+/*
+ * Assembly entry/exit must resolve the saved CPL0 continuation on the current
+ * CPU.  A single global pointer is overwritten whenever an AP switches tasks,
+ * corrupting a simultaneous BSP Ring 3 exit.
+ */
+uint64_t *ring3_saved_kernel_rsp_slot_current(void)
+{
+    uint32_t cpu_id = task_local_cpu_id();
+    if (cpu_id >= QM_SCHED_MAX_CPUS)
+        cpu_id = 0U;
+    return __atomic_load_n(&g_ring3_saved_kernel_rsp_slots[cpu_id],
+                           __ATOMIC_ACQUIRE);
 }
 
 static struct task *task_current_local(void)
@@ -230,8 +244,14 @@ static void task_activate_kernel_stack(const struct task *task)
                          (uint32_t)sizeof(task->interrupt_stack));
     if (qm_x86_64_tss_set_rsp0 != 0)
         qm_x86_64_tss_set_rsp0(top);
-    ring3_saved_kernel_rsp_ptr =
-        (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp;
+    {
+        uint32_t cpu_id = task_local_cpu_id();
+        if (cpu_id >= QM_SCHED_MAX_CPUS)
+            cpu_id = 0U;
+        __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[cpu_id],
+                         (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp,
+                         __ATOMIC_RELEASE);
+    }
     (void)qm_smp_cpu_local_set_current_task((void *)task);
 }
 
