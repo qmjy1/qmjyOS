@@ -1284,6 +1284,7 @@ int task_ap_dispatch_once(uint32_t cpu_id)
     switch_to(&idle->ctx, next->ctx);
     /* Resumes here after the task blocks, exits or is preempted away. */
     (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
+    task_activate_kernel_stack(idle);
     return 1;
 }
 
