@@ -455,13 +455,17 @@ static void test_dispatch_owns_task(void)
 
     tls_cpu.logical_id = 1U;
     assert(task_ap_dispatch_once(1U) == 1);
-    /* AP dispatch must update only the AP's saved Ring 3 continuation slot. */
+    /*
+     * The host switch stub returns to the AP idle continuation.  Its RSP0 and
+     * Ring 3 continuation slot must be restored without touching the BSP slot.
+     */
     {
-        struct task *ap_task =
-            (struct task *)qm_sched_cpu_current_task(1U);
-        assert(ap_task != NULL);
+        struct task *ap_idle =
+            (struct task *)qm_sched_cpu_idle_task(1U);
+        assert(ap_idle != NULL);
+        assert(qm_sched_cpu_current_task(1U) == ap_idle);
         assert(ring3_saved_kernel_rsp_slot_current() ==
-               &ap_task->ring3_kernel_rsp);
+               &ap_idle->ring3_kernel_rsp);
     }
     tls_cpu.logical_id = 0U;
     assert(ring3_saved_kernel_rsp_slot_current() ==
