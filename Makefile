@@ -117,7 +117,7 @@ test-paging: $(HOST_PAGING_TEST)
 	./$(HOST_PAGING_TEST)
 
 $(HOST_PAGING_TEST): tests/paging_host_test.c mm/paging/paging.c mm/paging/paging.h | $(HOST_TEST_BIN_DIR)
-	$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Imm/paging -o $@ tests/paging_host_test.c mm/paging/paging.c
+	$(HOST_CC) $(HOST_TEST_CFLAGS) -DVM_HOST_TEST -I. -Iinclude -Imm/paging -o $@ tests/paging_host_test.c mm/paging/paging.c
 
 test-vfs: $(HOST_VFS_TEST)
 	./$(HOST_VFS_TEST)
