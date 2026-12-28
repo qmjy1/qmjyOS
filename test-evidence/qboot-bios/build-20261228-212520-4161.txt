@@ -1,0 +1,11 @@
+mode=bios
+timestamp=2026-12-28T21:25:22Z
+git_head=d3e18eb3e2d8b1bd72022fa4d7063be515f95e3c
+git_branch=stage3-smp-sched-2026-12-17
+git_status_porcelain:
+
+
+sha256:
+95c365311a63018fa877121d462639ca1e62d03c6523106c3276b4b9e9cab8a8  kernel64.elf
+b9366f5e553a008446eee13bd1491dd034de81a836e8f9be9c4876873335f153  kernel64.bin
+f371168630ceb41505a6ba319cc67902bd8372448c73eae6a0afbb1c9147c753  build/qboot/qboot-bios.img

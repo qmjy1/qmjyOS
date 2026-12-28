@@ -1,0 +1,20 @@
+[QEMU SMP STRESS] Building BIOS kernel with SMP_SCHED=1 SMP_STRESS=1
+[QEMU SMP STRESS] bios -smp 2 for 180s
+qemu-system-x86_64: terminating on signal 15 from pid 5621 (timeout)
+[QEMU SMP STRESS] bios -smp 2: 1593 serial lines in build/test-evidence/qemu-smp-stress/bios-2/serial-20261228-213313-5528.log
+[SMP STRESS CHECK] workers=4 cpus=2 reports=89 heartbeats=267,449
+[SMP STRESS CHECK] ipi=23535016/0 mig=29076/6420 block=71233 wake=121 stale=0
+[SMP STRESS CHECK] bad=0 dup=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP STRESS CHECK PASS] no faults, no lost wakeups, no duplicate execution, no stalled CPU, every line intact
+[QEMU SMP STRESS PASS] bios -smp 2; log: build/test-evidence/qemu-smp-stress/bios-2/serial-20261228-213313-5528.log
+[QEMU SMP STRESS] bios -smp 4 for 180s
+qemu-system-x86_64: terminating on signal 15 from pid 5656 (timeout)
+[QEMU SMP STRESS] bios -smp 4: 1875 serial lines in build/test-evidence/qemu-smp-stress/bios-4/serial-20261228-213313-5528.log
+[QEMU SMP STRESS] Panic captured independently on debugcon: build/test-evidence/qemu-smp-stress/bios-4/debugcon-20261228-213313-5528.log
+4:!!! KERNEL PANIC !!!
+6:CPU logical=2 apic=0x0000000000000002 current_task=0x000000000047AC90
+8:Vector: 0x0000000000000006
+11:RIP: 0x0000000000000007
+13:RFLAGS: 0x0000000000010082
+14:Interrupted RSP: 0x000000000047BB40
+[QEMU SMP STRESS FAIL] bios -smp 4 kernel panic (debugcon evidence: build/test-evidence/qemu-smp-stress/bios-4/debugcon-20261228-213313-5528.log)

@@ -1,0 +1,768 @@
+[BOOT] Versioned qm_boot_info_t constructed and validated.
+Hello, x86_64 kernel!
+[MM DEBUG] magic=0x2BADB002 info=0x00009500\n[MM DEBUG] flags=0x0000024F mmap_addr=0x00009000 mmap_length=0x000000A8\n[MM DEBUG] entry 0x00000000 size=0x00000014 base_hi=0x00000000 base_lo=0x00000000 len_hi=0x00000000 len_lo=0x0009FC00 type=0x00000001\n[MM DEBUG] entry 0x00000001 size=0x00000014 base_hi=0x00000000 base_lo=0x0009FC00 len_hi=0x00000000 len_lo=0x00000400 type=0x00000002\n[MM DEBUG] entry 0x00000002 size=0x00000014 base_hi=0x00000000 base_lo=0x000F0000 len_hi=0x00000000 len_lo=0x00010000 type=0x00000002\n[MM DEBUG] entry 0x00000003 size=0x00000014 base_hi=0x00000000 base_lo=0x00100000 len_hi=0x00000000 len_lo=0x0FEE0000 type=0x00000001\n[VM] Paging manager self-test: PASS.
+[SMP] CPU online logical=0 apic=0x00000000
+[SMP] BSP per-CPU GDT/TSS and shared IDT initialized.
+[SMP] MADT parsed; CPUs=0x00000004 LAPIC physical=0xFEE00000
+[SMP] Mapping and initializing BSP LAPIC.
+[SMP] BSP LAPIC initialized.
+[SMP] Starting AP logical=0x00000001 apic=0x00000001
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000001 apic=0x00000001
+[SMP] Starting AP logical=0x00000002 apic=0x00000002
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000002 apic=0x00000002
+[SMP] Starting AP logical=0x00000003 apic=0x00000003
+[SMP] Trampoline installed; sending INIT/SIPI.
+[SMP] CPU online logical=0x00000003 apic=0x00000003
+[SMP] AP startup sequence completed for enabled CPUs.
+[SMP] LAPIC timer online logical=0x00000001 ticks=0x00000013 eoi=0x00000013
+[SMP] LAPIC timer online logical=0x00000002 ticks=0x0000000C eoi=0x0000000C
+[SMP] LAPIC timer online logical=0x00000003 ticks=0x00000004 eoi=0x00000004
+[SMP] BSP timer ticks unchanged during AP timer validation ticks=0x00000000
+[SMP] IPI BSP->AP logical=0x00000001 rx=0x00000002 eoi=0x00000002
+[SMP] IPI BSP->AP logical=0x00000002 rx=0x00000002 eoi=0x00000002
+[SMP] IPI BSP->AP logical=0x00000003 rx=0x00000002 eoi=0x00000002
+[SMP] IPI AP->BSP source=0x00000001 target=0x00000000 rx=0x00000002 eoi=0x00000002
+[SMP] IPI AP->AP source=0x00000001 target=0x00000002 rx=0x00000004 eoi=0x00000004
+[SMP] IPI counters logical=0x00000000 rx=0x00000002 eoi=0x00000002
+[SMP] IPI counters logical=0x00000001 rx=0x00000006 eoi=0x00000006
+[SMP] IPI counters logical=0x00000002 rx=0x00000004 eoi=0x00000004
+[SMP] IPI counters logical=0x00000003 rx=0x00000002 eoi=0x00000002
+0x00000003[SMP] APs online; 0x00000000 startup attempts failed.
+GDT and TSS initialized.
+Physical page allocator: initialized from Multiboot mmap.
+Physical page allocator self-test: PASS (alloc/free/double-free).
+[MM] Kernel heap initialized (bounded early arena).
+[FS] VFS initialized.
+[FS] RAMFS mounted as root filesystem.
+[SYSCALL] ABI v1: exit, echo, write, getpid, yield, sleep, spawn and wait registered.
+
+[Storage] Enumerating PCI devices and binding IDE backend.
+[PCI] Devices enumerated: 0x00000006; legacy IDE controllers bound: 0x00000000
+[Storage] No usable PCI legacy IDE block device found.
+[KERNEL] Ordered initialization registry: PASS.
+
+[Ring 3] Preparing independent ELF processes for scheduler.
+[Usercopy] Recoverable supervisor page-fault copy fixup: PASS.
+[Ring 3] ELF loader committed private RX segments.
+[Ring 3] Private PML4 and USER/RW/NX stacks: ready.
+[Ring 3] Kernel identity mappings remain supervisor-only.
+[Ring 3] Two independent process address spaces prepared.
+Scheduler initialized (2 kernel tasks, 8 user task slots, per-CPU idle contexts).
+[SMP] Scheduler-visible online CPUs: 0x00000004
+[Ring 3] User process tasks configured: PASS.
+[SMP-SCHED] queued task 0x0000000A on cpu=0x00000001
+[SMP-SCHED] queued task 0x0000000B on cpu=0x00000002
+[SMP-SCHED] queued task 0x0000000C on cpu=0x00000003
+[SMP-SCHED] queued 0x00000003 self-test tasks across 0x00000003 APs.
+[SMP-SCHED] Self-test task queued per AP; arming AP scheduling.
+[SMP-STRESS] start workers=4 cpus=4 burst=32 report_ticks=200
+Starting unified preemptive task scheduler.
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[SMP-SCHED] AP scheduler running on cpu=0x00000003
+[SMP-SCHED] task tag=0x00000301 executed on cpu=0x00000003
+[SMP-SCHED] AP scheduler running on cpu=0x00000002
+[SMP-SCHED] task tag=0x00000201 executed on cpu=0x00000002
+[SMP-SCHED] AP scheduler running on cpu=0x00000001
+[SMP-SCHED] task tag=0x00000101 executed on cpu=0x00000001
+[Ring 3] Private CR3 activated. Entering CPL3.
+[Ring 3] Checked write syscall via user-copy: PASS.
+[Ring 3] PIT preemption from CPL3 with dedicated RSP0 stack: PASS.
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=2 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=2 task=2
+[SMP-STRESS] hb cpu=0x00000003 seq=3 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=2 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=3 task=3
+[SMP-STRESS] hb cpu=0x00000002 seq=3 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=4 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=4 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=270 lt=219 sw=137
+[SMP-STRESS] cpu=0x00000001 hb=16295 lt=156 sw=1876
+[SMP-STRESS] cpu=0x00000002 hb=16788 lt=148 sw=1887
+[SMP-STRESS] cpu=0x00000003 hb=15095 lt=140 sw=1767
+[SMP-STRESS] report n=1 ticks=211 ipi=63/0 mig=36/48 block=757 wake=11 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=5 task=2
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=5 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=4 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=6 task=3
+[task A] running
+[task B] running
+[Ring 3 DEBUG] syscall number=0x00000005
+[Ring 3 DEBUG] syscall number=0x00000005
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] syscall number=0x00000006
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] syscall number=0x00000006
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] Exit syscall dispatched.
+[Ring 3 DEBUG] syscall number=0x00000001
+[Ring 3 DEBUG] Exit handler entered.
+[Ring 3] Process exit accepted; kernel CR3 restored.
+[Ring 3] Basic privilege transition: PASS.
+[Ring 3] ELF process exit and page reclamation: PASS.
+[Ring 3 DEBUG] syscall returned=0x00000000
+[Ring 3 DEBUG] Exit syscall dispatched.
+[Ring 3 DEBUG] syscall number=0x00000001
+[Ring 3 DEBUG] Exit handler entered.
+[Ring 3] Process exit accepted; kernel CR3 restored.
+[Ring 3] Basic privilege transition: PASS.
+[Ring 3] ELF process exit and page reclamation: PASS.
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=7 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=5 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=6 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=2 task=1
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=2747 lt=419 sw=137940
+[SMP-STRESS] cpu=0x00000001 hb=33295 lt=281 sw=6085
+[SMP-STRESS] cpu=0x00000002 hb=31856 lt=273 sw=6049
+[SMP-STRESS] cpu=0x00000003 hb=30214 lt=265 sw=5392
+[SMP-STRESS] report n=2 ticks=411 ipi=137664/0 mig=148/176 block=1533 wake=16 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=6 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=8 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=3 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=7 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000000 seq=4 task=2
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=8 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=9 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=9 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=8921 lt=619 sw=406895
+[SMP-STRESS] cpu=0x00000001 hb=50912 lt=406 sw=12192
+[SMP-STRESS] cpu=0x00000002 hb=46577 lt=398 sw=12116
+[SMP-STRESS] cpu=0x00000003 hb=43478 lt=390 sw=10881
+[SMP-STRESS] report n=3 ticks=611 ipi=406230/0 mig=348/376 block=2342 wake=26 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=10 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=5 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=7 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=11 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=10 task=1
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=12 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=11 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=13 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=15431 lt=819 sw=665432
+[SMP-STRESS] cpu=0x00000001 hb=70277 lt=531 sw=18559
+[SMP-STRESS] cpu=0x00000002 hb=58162 lt=523 sw=16935
+[SMP-STRESS] cpu=0x00000003 hb=57602 lt=515 sw=16345
+[SMP-STRESS] report n=4 ticks=811 ipi=664362/0 mig=564/560 block=3148 wake=31 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=8 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=14 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=6 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=15 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=16 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=12 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000000 seq=7 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=17 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=21581 lt=1019 sw=932477
+[SMP-STRESS] cpu=0x00000001 hb=90141 lt=656 sw=25496
+[SMP-STRESS] cpu=0x00000002 hb=70333 lt=648 sw=22133
+[SMP-STRESS] cpu=0x00000003 hb=70743 lt=640 sw=21419
+[SMP-STRESS] report n=5 ticks=1011 ipi=931020/0 mig=773/751 block=3951 wake=34 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=18 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=9 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000000 seq=8 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=19 task=1
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=13 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=10 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=14 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=11 task=1
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=27660 lt=1219 sw=1193527
+[SMP-STRESS] cpu=0x00000001 hb=108314 lt=781 sw=31617
+[SMP-STRESS] cpu=0x00000002 hb=85989 lt=773 sw=28111
+[SMP-STRESS] cpu=0x00000003 hb=82197 lt=765 sw=26033
+[SMP-STRESS] report n=6 ticks=1211 ipi=1191684/0 mig=972/952 block=4752 wake=36 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000000 seq=9 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=12 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=20 task=3
+[SMP-STRESS] hb cpu=0x00000002 seq=13 task=2
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000000 seq=10 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=21 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=14 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=15 task=1
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=33217 lt=1419 sw=1454005
+[SMP-STRESS] cpu=0x00000001 hb=125719 lt=906 sw=37965
+[SMP-STRESS] cpu=0x00000002 hb=101527 lt=898 sw=34238
+[SMP-STRESS] cpu=0x00000003 hb=94961 lt=890 sw=31280
+[SMP-STRESS] report n=7 ticks=1411 ipi=1451802/0 mig=1156/1168 block=5554 wake=37 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=16 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=15 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=22 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=16 task=1
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=17 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=23 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=11 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=17 task=3
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=38370 lt=1619 sw=1721013
+[SMP-STRESS] cpu=0x00000001 hb=143179 lt=1031 sw=44060
+[SMP-STRESS] cpu=0x00000002 hb=118898 lt=1023 sw=41395
+[SMP-STRESS] cpu=0x00000003 hb=106505 lt=1015 sw=36501
+[SMP-STRESS] report n=8 ticks=1611 ipi=1718466/0 mig=1344/1380 block=6359 wake=42 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=18 task=2
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=19 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=12 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=24 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=25 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=18 task=0
+[SMP-STRESS] hb cpu=0x00000000 seq=13 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=26 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=43947 lt=1819 sw=1980601
+[SMP-STRESS] cpu=0x00000001 hb=162819 lt=1156 sw=50650
+[SMP-STRESS] cpu=0x00000002 hb=133668 lt=1148 sw=47548
+[SMP-STRESS] cpu=0x00000003 hb=117902 lt=1140 sw=41360
+[SMP-STRESS] report n=9 ticks=1811 ipi=1977690/0 mig=1538/1586 block=7162 wake=46 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=20 task=2
+[SMP-STRESS] hb cpu=0x00000003 seq=19 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=21 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=14 task=3
+[task B] running
+[task A] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=27 task=2
+[SMP-STRESS] hb cpu=0x00000003 seq=20 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=22 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=23 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=48514 lt=2019 sw=2239417
+[SMP-STRESS] cpu=0x00000001 hb=180098 lt=1281 sw=56786
+[SMP-STRESS] cpu=0x00000002 hb=147348 lt=1273 sw=54064
+[SMP-STRESS] cpu=0x00000003 hb=133686 lt=1265 sw=47853
+[SMP-STRESS] report n=10 ticks=2011 ipi=2236191/0 mig=1713/1811 block=7965 wake=48 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=24 task=2
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000000 seq=15 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=28 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=29 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=25 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=30 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=26 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=27 task=0
+[task B] running
+[task A] running
+[SMP-STRESS] cpu=0x00000000 hb=54156 lt=2219 sw=2488041
+[SMP-STRESS] cpu=0x00000001 hb=199035 lt=1406 sw=63014
+[SMP-STRESS] cpu=0x00000002 hb=161461 lt=1398 sw=59528
+[SMP-STRESS] cpu=0x00000003 hb=146660 lt=1390 sw=53188
+[SMP-STRESS] report n=11 ticks=2211 ipi=2484450/0 mig=1909/2015 block=8772 wake=55 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=21 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=28 task=0
+[SMP-STRESS] hb cpu=0x00000000 seq=16 task=3
+[SMP-STRESS] hb cpu=0x00000002 seq=29 task=1
+[task B] running
+[task A] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=31 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=22 task=2
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000000 seq=17 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=30 task=3
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=59511 lt=2419 sw=2749410
+[SMP-STRESS] cpu=0x00000001 hb=218386 lt=1531 sw=69410
+[SMP-STRESS] cpu=0x00000002 hb=177058 lt=1523 sw=65546
+[SMP-STRESS] cpu=0x00000003 hb=157698 lt=1515 sw=58291
+[SMP-STRESS] report n=12 ticks=2411 ipi=2745471/0 mig=2102/2222 block=9573 wake=56 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000003 seq=23 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=18 task=0
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=32 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=31 task=3
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=33 task=3
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=24 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=34 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=19 task=1
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=64959 lt=2619 sw=3008992
+[SMP-STRESS] cpu=0x00000001 hb=236301 lt=1656 sw=75228
+[SMP-STRESS] cpu=0x00000002 hb=191687 lt=1648 sw=71040
+[SMP-STRESS] cpu=0x00000003 hb=171076 lt=1640 sw=63737
+[SMP-STRESS] report n=13 ticks=2611 ipi=3004701/0 mig=2294/2430 block=10376 wake=59 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=32 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=35 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=25 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=36 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=26 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=33 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=37 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=27 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=70368 lt=2819 sw=3274708
+[SMP-STRESS] cpu=0x00000001 hb=253724 lt=1781 sw=81109
+[SMP-STRESS] cpu=0x00000002 hb=204889 lt=1773 sw=76565
+[SMP-STRESS] cpu=0x00000003 hb=186315 lt=1765 sw=69934
+[SMP-STRESS] report n=14 ticks=2811 ipi=3270066/0 mig=2480/2644 block=11176 wake=60 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=38 task=2
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=39 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=34 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=20 task=3
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=28 task=2
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000003 seq=29 task=0
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=35 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=36 task=3
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=75458 lt=3019 sw=3536969
+[SMP-STRESS] cpu=0x00000001 hb=272065 lt=1906 sw=87377
+[SMP-STRESS] cpu=0x00000002 hb=219560 lt=1898 sw=82585
+[SMP-STRESS] cpu=0x00000003 hb=199424 lt=1890 sw=75865
+[SMP-STRESS] report n=15 ticks=3011 ipi=3531987/0 mig=2660/2864 block=11977 wake=60 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=40 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=21 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=30 task=3
+[SMP-STRESS] hb cpu=0x00000002 seq=37 task=2
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=41 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=38 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=31 task=2
+[SMP-STRESS] hb cpu=0x00000003 seq=32 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=80012 lt=3219 sw=3801309
+[SMP-STRESS] cpu=0x00000001 hb=289782 lt=2030 sw=93544
+[SMP-STRESS] cpu=0x00000002 hb=235567 lt=2023 sw=88911
+[SMP-STRESS] cpu=0x00000003 hb=212367 lt=2015 sw=81660
+[SMP-STRESS] report n=16 ticks=3211 ipi=3796014/0 mig=2843/3081 block=12777 wake=61 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000003 seq=33 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=39 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=42 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=40 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=43 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=44 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=22 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=34 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=85612 lt=3419 sw=4065263
+[SMP-STRESS] cpu=0x00000001 hb=307844 lt=2155 sw=99749
+[SMP-STRESS] cpu=0x00000002 hb=249752 lt=2148 sw=94994
+[SMP-STRESS] cpu=0x00000003 hb=225752 lt=2140 sw=86995
+[SMP-STRESS] report n=17 ticks=3411 ipi=4059606/0 mig=3040/3284 block=13577 wake=61 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=41 task=3
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=35 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=36 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=42 task=1
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000003 seq=37 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=45 task=3
+[SMP-STRESS] hb cpu=0x00000000 seq=23 task=2
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=43 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=91814 lt=3619 sw=4329430
+[SMP-STRESS] cpu=0x00000001 hb=326244 lt=2280 sw=105581
+[SMP-STRESS] cpu=0x00000002 hb=263969 lt=2273 sw=100859
+[SMP-STRESS] cpu=0x00000003 hb=238325 lt=2265 sw=92098
+[SMP-STRESS] report n=18 ticks=3611 ipi=4323387/0 mig=3238/3486 block=14380 wake=64 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=44 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=46 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=45 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=24 task=3
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=46 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=47 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=25 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=38 task=3
+[SMP-SCHED] heartbeat cpu=0x00000003
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=98208 lt=3819 sw=4591071
+[SMP-STRESS] cpu=0x00000001 hb=345831 lt=2405 sw=112004
+[SMP-STRESS] cpu=0x00000002 hb=276367 lt=2398 sw=106086
+[SMP-STRESS] cpu=0x00000003 hb=251198 lt=2390 sw=97094
+[SMP-STRESS] report n=19 ticks=3811 ipi=4584624/0 mig=3432/3692 block=15182 wake=65 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=48 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=47 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=39 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=26 task=3
+[task B] running
+[task A] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=49 task=3
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=40 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=27 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=41 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=104803 lt=4019 sw=4850533
+[SMP-STRESS] cpu=0x00000001 hb=364005 lt=2530 sw=117687
+[SMP-STRESS] cpu=0x00000002 hb=290987 lt=2523 sw=111631
+[SMP-STRESS] cpu=0x00000003 hb=263149 lt=2515 sw=101906
+[SMP-STRESS] report n=20 ticks=4011 ipi=4843674/0 mig=3619/3905 block=15984 wake=67 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=50 task=3
+[SMP-STRESS] hb cpu=0x00000002 seq=48 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=51 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=42 task=2
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=49 task=0
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=52 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=50 task=3
+[SMP-STRESS] hb cpu=0x00000000 seq=28 task=1
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=109729 lt=4219 sw=5109916
+[SMP-STRESS] cpu=0x00000001 hb=381400 lt=2655 sw=123838
+[SMP-STRESS] cpu=0x00000002 hb=305963 lt=2648 sw=117674
+[SMP-STRESS] cpu=0x00000003 hb=277060 lt=2640 sw=108286
+[SMP-STRESS] report n=21 ticks=4211 ipi=5102727/0 mig=3788/4136 block=16784 wake=67 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=51 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=43 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=53 task=0
+[SMP-STRESS] hb cpu=0x00000000 seq=29 task=3
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=54 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=44 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=45 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=55 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=115388 lt=4419 sw=5370508
+[SMP-STRESS] cpu=0x00000001 hb=399784 lt=2780 sw=129938
+[SMP-STRESS] cpu=0x00000002 hb=319995 lt=2773 sw=123174
+[SMP-STRESS] cpu=0x00000003 hb=290177 lt=2765 sw=114004
+[SMP-STRESS] report n=22 ticks=4411 ipi=5362956/0 mig=3984/4340 block=17583 wake=67 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000000 seq=30 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=56 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=52 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=57 task=3
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=46 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=53 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=58 task=2
+[SMP-STRESS] hb cpu=0x00000003 seq=47 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=119863 lt=4619 sw=5632651
+[SMP-STRESS] cpu=0x00000001 hb=418510 lt=2905 sw=136352
+[SMP-STRESS] cpu=0x00000002 hb=334199 lt=2898 sw=129020
+[SMP-STRESS] cpu=0x00000003 hb=304031 lt=2890 sw=120244
+[SMP-STRESS] report n=23 ticks=4611 ipi=5624790/0 mig=4151/4573 block=18385 wake=68 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=54 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=59 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=55 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=60 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=61 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=56 task=3
+[SMP-STRESS] hb cpu=0x00000000 seq=31 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=48 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=125284 lt=4819 sw=5894162
+[SMP-STRESS] cpu=0x00000001 hb=436648 lt=3030 sw=142225
+[SMP-STRESS] cpu=0x00000002 hb=347533 lt=3023 sw=134485
+[SMP-STRESS] cpu=0x00000003 hb=318343 lt=3015 sw=126140
+[SMP-STRESS] report n=24 ticks=4811 ipi=5885946/0 mig=4337/4787 block=19185 wake=68 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=62 task=0
+[SMP-STRESS] hb cpu=0x00000000 seq=32 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=63 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=57 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=49 task=3
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=50 task=0
+[SMP-STRESS] hb cpu=0x00000000 seq=33 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=64 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=130802 lt=5019 sw=6154138
+[SMP-STRESS] cpu=0x00000001 hb=454030 lt=3155 sw=148189
+[SMP-STRESS] cpu=0x00000002 hb=361944 lt=3148 sw=140576
+[SMP-STRESS] cpu=0x00000003 hb=332282 lt=3140 sw=131756
+[SMP-STRESS] report n=25 ticks=5011 ipi=6145566/0 mig=4518/5006 block=19985 wake=69 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=65 task=1
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=58 task=2
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000000 seq=34 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=66 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000001 seq=67 task=3
+[SMP-STRESS] hb cpu=0x00000003 seq=51 task=2
+[SMP-STRESS] hb cpu=0x00000002 seq=59 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=52 task=0
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=136445 lt=5219 sw=6416727
+[SMP-STRESS] cpu=0x00000001 hb=472555 lt=3280 sw=154575
+[SMP-STRESS] cpu=0x00000002 hb=376249 lt=3273 sw=146252
+[SMP-STRESS] cpu=0x00000003 hb=345087 lt=3265 sw=137239
+[SMP-STRESS] report n=26 ticks=5211 ipi=6407790/0 mig=4712/5212 block=20786 wake=70 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000002 seq=60 task=3
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000002 seq=61 task=1
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000003 seq=53 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=68 task=0
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=54 task=0
+[SMP-STRESS] hb cpu=0x00000001 seq=69 task=1
+[SMP-STRESS] hb cpu=0x00000002 seq=62 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=70 task=2
+[task B] running
+[task A] running
+[SMP-STRESS] cpu=0x00000000 hb=141566 lt=5419 sw=6676481
+[SMP-STRESS] cpu=0x00000001 hb=490431 lt=3405 sw=160670
+[SMP-STRESS] cpu=0x00000002 hb=392303 lt=3398 sw=152425
+[SMP-STRESS] cpu=0x00000003 hb=357267 lt=3390 sw=142754
+[SMP-STRESS] report n=27 ticks=5411 ipi=6667203/0 mig=4890/5434 block=21587 wake=70 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000001 seq=71 task=2
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000003 seq=55 task=3
+[SMP-STRESS] hb cpu=0x00000001 seq=72 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=63 task=1
+[task A] running
+[task B] running
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=64 task=0
+[SMP-STRESS] hb cpu=0x00000003 seq=56 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=73 task=3
+[SMP-STRESS] hb cpu=0x00000000 seq=35 task=2
+[task A] running
+[task B] running
+[SMP-STRESS] cpu=0x00000000 hb=147011 lt=5619 sw=6932924
+[SMP-STRESS] cpu=0x00000001 hb=507400 lt=3530 sw=166400
+[SMP-STRESS] cpu=0x00000002 hb=407400 lt=3523 sw=158225
+[SMP-STRESS] cpu=0x00000003 hb=371181 lt=3515 sw=148386
+[SMP-STRESS] report n=28 ticks=5611 ipi=6923295/0 mig=5081/5643 block=22391 wake=74 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000001 seq=74 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=65 task=1
+[SMP-STRESS] hb cpu=0x00000003 seq=57 task=2
+[SMP-STRESS] hb cpu=0x00000000 seq=36 task=3
+[task B] running
+[task A] running
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-STRESS] hb cpu=0x00000002 seq=66 task=1
+[SMP-STRESS] hb cpu=0x00000000 seq=37 task=2
+[SMP-STRESS] hb cpu=0x00000001 seq=75 task=0
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-STRESS] hb cpu=0x00000003 seq=58 task=3
+[task B] running
+[task A] running
+[SMP-STRESS] cpu=0x00000000 hb=152254 lt=5819 sw=7190538
+[SMP-STRESS] cpu=0x00000001 hb=525162 lt=3655 sw=172353
+[SMP-STRESS] cpu=0x00000002 hb=420946 lt=3648 sw=163462
+[SMP-STRESS] cpu=0x00000003 hb=385926 lt=3640 sw=154594
+[SMP-STRESS] report n=29 ticks=5811 ipi=7180566/0 mig=5266/5858 block=23192 wake=75 bad=0 dup=0 stale=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP-SCHED] heartbeat cpu=0x00000003
+[SMP-SCHED] heartbeat cpu=0x00000001
+[SMP-SCHED] heartbeat cpu=0x00000002
+[SMP-STRESS] hb cpu=0x00000000 seq=38 task=3
+[SMP-STRESS] hb cpu=0x00000002 seq=67 task=1
+[SMP-STRESS] hb cpu=0x00000001 seq=76 task=0
+[SMP-STRESS] hb cpu=0x00000002 seq=68 task=2
+[task A] running
+[task B] running

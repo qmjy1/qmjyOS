@@ -1,0 +1,19 @@
+[QEMU SMP STRESS] Building UEFI kernel and ESP with SMP_SCHED=1 SMP_STRESS=1
+[QEMU SMP STRESS] uefi -smp 2 for 180s
+qemu-system-x86_64: terminating on signal 15 from pid 5871 (timeout)
+[QEMU SMP STRESS] uefi -smp 2: 1558 serial lines in build/test-evidence/qemu-smp-stress/uefi-2/serial-20261228-213918-5771.log
+[SMP STRESS CHECK] workers=4 cpus=2 reports=86 heartbeats=239,453
+[SMP STRESS CHECK] ipi=23814114/0 mig=26118/8178 block=69324 wake=588 stale=0
+[SMP STRESS CHECK] bad=0 dup=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP STRESS CHECK PASS] no faults, no lost wakeups, no duplicate execution, no stalled CPU, every line intact
+[QEMU SMP STRESS PASS] uefi -smp 2; log: build/test-evidence/qemu-smp-stress/uefi-2/serial-20261228-213918-5771.log
+[QEMU SMP STRESS] uefi -smp 4 for 180s
+qemu-system-x86_64: terminating on signal 15 from pid 5908 (timeout)
+[QEMU SMP STRESS] uefi -smp 4: 2086 serial lines in build/test-evidence/qemu-smp-stress/uefi-4/serial-20261228-213918-5771.log
+[SMP STRESS CHECK] workers=4 cpus=4 reports=86 heartbeats=94,227,185,182
+[SMP STRESS CHECK] ipi=20121939/0 mig=16505/17403 block=68820 wake=145 stale=0
+[SMP STRESS CHECK] bad=0 dup=0 wakeq=0 stall=0 ser=0 mask=0x00000000
+[SMP STRESS CHECK PASS] no faults, no lost wakeups, no duplicate execution, no stalled CPU, every line intact
+[QEMU SMP STRESS PASS] uefi -smp 4; log: build/test-evidence/qemu-smp-stress/uefi-4/serial-20261228-213918-5771.log
+[QEMU SMP STRESS PASS] multi-core stress, IPI storm, migration, block/wake and lock contention held for 180s per configuration.
+[QEMU SMP STRESS LIMIT] No AP hot-plug exists in this kernel, so the lifecycle tested is start-once-then-run-forever.

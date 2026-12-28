@@ -1,0 +1,10 @@
+log=build/test-evidence/qemu-smp-stress/bios-4/serial-20261228-213313-5528.log rip=0x0000000000000007
+image=kernel.elf symbol=?? ??:0 
+473:Exception: Invalid Opcode
+476:Vector: 0x0000000000000006
+477:Vector Dec: 6
+log=build/test-evidence/qemu-smp-stress/bios-4/debugcon-20261228-213313-5528.log rip=0x0000000000000007
+image=kernel.elf symbol=?? ??:0 
+5:Exception: Invalid Opcode
+8:Vector: 0x0000000000000006
+9:Vector Dec: 6
