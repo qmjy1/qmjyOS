@@ -101,7 +101,7 @@ static uint32_t serial_cpu_slot(void)
    hang, because that would also swallow the panic text explaining the fault.
    If the limit is hit the caller writes anyway, unsynchronised, and one
    diagnostic line records the degraded console. */
-#define QM_SERIAL_LOCK_SPIN_LIMIT 4000000U
+#define QM_SERIAL_LOCK_SPIN_LIMIT 100000000U
 static uint32_t serial_lock_skips;
 
 static uint64_t serial_console_acquire(int *acquired)
@@ -175,6 +175,15 @@ static void serial_line_flush(uint32_t slot)
     if (serial_line_len[slot] == 0U)
         return;
     flags = serial_console_acquire(&acquired);
+    if (!acquired) {
+        /*
+         * Never fall back to unlocked output: a timeout may lose this line,
+         * but it must not corrupt another CPU's console stream.
+         */
+        serial_line_len[slot] = 0U;
+        serial_console_release(flags, acquired);
+        return;
+    }
     len = serial_line_len[slot];
     for (i = 0U; i < len; ++i)
         serial_putc_unlocked(serial_line[slot][i]);
@@ -232,7 +241,8 @@ void serial_putc(char c)
     /* Keep bytes that are already buffered ahead of this one. */
     serial_line_flush(slot);
     flags = serial_console_acquire(&acquired);
-    serial_putc_unlocked(c);
+    if (acquired)
+        serial_putc_unlocked(c);
     serial_console_release(flags, acquired);
 }
 
