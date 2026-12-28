@@ -552,10 +552,16 @@ static atomic_uint g_race_violations;
 
 static void race_check_ownership(void)
 {
-    int state = task_get_state(1U);
-    int queued = task_is_queued(1U);
+    task_state_t state;
+    int queued;
 
-    if (queued < 0)
+    /*
+     * State and queue ownership are one invariant protected by the scheduler's
+     * task-table lock.  Reading them through two independent getters permits a
+     * legitimate block/wake transition between reads and creates a false
+     * violation in this concurrent host test.
+     */
+    if (task_get_ownership_snapshot(1U, &state, &queued) != 0)
         return;
     if (state == TASK_RUNNING && queued != 0)
         atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
