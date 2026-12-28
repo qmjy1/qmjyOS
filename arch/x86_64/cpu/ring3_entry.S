@@ -1,7 +1,8 @@
 .section .text
 .code64
 
-.extern ring3_saved_kernel_rsp_ptr
+/* Replaces the former global ring3_saved_kernel_rsp_ptr with per-CPU lookup. */
+.extern ring3_saved_kernel_rsp_slot_current
 .extern ring3_syscall_handler
 
 .global ring3_enter
@@ -15,18 +16,22 @@ ring3_enter:
     pushq %r13
     pushq %r14
     pushq %r15
-    /* Each scheduled task owns its own CPL0 continuation slot. */
-    movq ring3_saved_kernel_rsp_ptr(%rip), %rax
+    /* Preserve the user entry arguments across the per-CPU slot lookup. */
+    movq %rdi, %r12
+    movq %rsi, %r13
+    subq $8, %rsp
+    call ring3_saved_kernel_rsp_slot_current
+    addq $8, %rsp
     testq %rax, %rax
     jz .Lring3_entry_missing_slot
     movq %rsp, (%rax)
 
     /* IRETQ frame: SS, RSP, RFLAGS, CS, RIP. */
     pushq $0x1B
-    pushq %rdi
+    pushq %r12
     pushq $0x202
     pushq $0x23
-    pushq %rsi
+    pushq %r13
     iretq
 .Lring3_entry_missing_slot:
     cli
@@ -98,10 +103,16 @@ syscall_entry:
 .global ring3_resume_kernel
 .type ring3_resume_kernel, @function
 ring3_resume_kernel:
-    movq ring3_saved_kernel_rsp_ptr(%rip), %rax
+    /* R12 carries the trap-frame pointer across the C per-CPU lookup. */
+    movq %rsp, %r12
+    andq $-16, %rsp
+    call ring3_saved_kernel_rsp_slot_current
+    movq %r12, %rsp
     testq %rax, %rax
     jz .Lring3_resume_missing_slot
     movq (%rax), %rsp
+    testq %rsp, %rsp
+    jz .Lring3_resume_missing_slot
     movq $0, (%rax)
     popq %r15
     popq %r14
@@ -175,12 +186,5 @@ user_blob_message:
 user_blob_message_end:
 user_blob_end:
 .size user_blob_start, user_blob_end-user_blob_start
-
-.section .bss
-.balign 8
-.global ring3_saved_kernel_rsp_ptr
-.type ring3_saved_kernel_rsp_ptr, @object
-ring3_saved_kernel_rsp_ptr:
-    .quad 0
 
 .section .note.GNU-stack,"",@progbits
