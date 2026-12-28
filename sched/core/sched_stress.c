@@ -110,8 +110,14 @@ static void stress_heartbeat(uint32_t worker)
 
     if (cpu >= QM_SCHED_MAX_CPUS)
         return;
-    seq = __atomic_add_fetch(&g_cpu_hb_seq[cpu], 1U, __ATOMIC_RELAXED) + 1U;
     serial_line_begin();
+    /*
+     * Assign the per-CPU sequence while holding the serial line lock.  Several
+     * workers can share one CPU and be preempted between sequence allocation
+     * and printing; allocating before the lock made a valid log appear
+     * non-monotonic (e.g. seq 23 printed before seq 22).
+     */
+    seq = __atomic_add_fetch(&g_cpu_hb_seq[cpu], 1U, __ATOMIC_RELAXED) + 1U;
     serial_puts("[SMP-STRESS] hb cpu=");
     stress_put_hex32(cpu);
     serial_puts(" seq=");
