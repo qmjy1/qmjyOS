@@ -113,12 +113,13 @@ static uint32_t task_ready_cpu_id(void)
  * CPU.  A single global pointer is overwritten whenever an AP switches tasks,
  * corrupting a simultaneous BSP Ring 3 exit.
  */
-uint64_t **ring3_saved_kernel_rsp_slot_current(void)
+uint64_t *ring3_saved_kernel_rsp_slot_current(void)
 {
     uint32_t cpu_id = task_local_cpu_id();
     if (cpu_id >= QM_SCHED_MAX_CPUS)
         cpu_id = 0U;
-    return &g_ring3_saved_kernel_rsp_slots[cpu_id];
+    return __atomic_load_n(&g_ring3_saved_kernel_rsp_slots[cpu_id],
+                           __ATOMIC_ACQUIRE);
 }
 
 static struct task *task_current_local(void)
@@ -243,9 +244,14 @@ static void task_activate_kernel_stack(const struct task *task)
                          (uint32_t)sizeof(task->interrupt_stack));
     if (qm_x86_64_tss_set_rsp0 != 0)
         qm_x86_64_tss_set_rsp0(top);
-    __atomic_store_n(ring3_saved_kernel_rsp_slot_current(),
-                     (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp,
-                     __ATOMIC_RELEASE);
+    {
+        uint32_t cpu_id = task_local_cpu_id();
+        if (cpu_id >= QM_SCHED_MAX_CPUS)
+            cpu_id = 0U;
+        __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[cpu_id],
+                         (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp,
+                         __ATOMIC_RELEASE);
+    }
     (void)qm_smp_cpu_local_set_current_task((void *)task);
 }
 
