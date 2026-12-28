@@ -37,10 +37,21 @@ void task_trampoline(void)
 {
 }
 
+static atomic_int g_hold_context_save;
+static atomic_int g_context_save_entered;
+static atomic_int g_context_save_release;
+
 void switch_to(struct context **old_context, struct context *new_context)
 {
     if (old_context != NULL)
         *old_context = new_context;
+    if (atomic_load_explicit(&g_hold_context_save, memory_order_acquire) != 0) {
+        atomic_store_explicit(&g_context_save_entered, 1,
+                              memory_order_release);
+        while (atomic_load_explicit(&g_context_save_release,
+                                    memory_order_acquire) == 0)
+            sched_yield();
+    }
     task_context_switch_saved();
 }
 
@@ -588,6 +599,8 @@ static void race_check_ownership(void)
         atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
     if (state == TASK_BLOCKED && queued != 0)
         atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
+    if (state == TASK_BLOCKING && queued != 0)
+        atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
 }
 
 static void *race_blocker(void *opaque)
@@ -623,6 +636,60 @@ static void *race_waker(void *opaque)
     return NULL;
 }
 
+static void *blocking_window_waker(void *opaque)
+{
+    (void)opaque;
+    tls_cpu.logical_id = 1U;
+    while (atomic_load_explicit(&g_context_save_entered,
+                                memory_order_acquire) == 0)
+        sched_yield();
+
+    /* The context has not been saved yet: it must be BLOCKING and unqueued. */
+    assert(task_get_state(1U) == TASK_BLOCKING);
+    assert(task_is_queued(1U) == 0);
+    assert(task_wake_task(1U) == 0);
+    assert(task_get_state(1U) == TASK_BLOCKING);
+    assert(task_is_queued(1U) == 0);
+
+    atomic_store_explicit(&g_context_save_release, 1, memory_order_release);
+    return NULL;
+}
+
+/*
+ * Force a remote wake into the exact window between publishing a block request
+ * and switch.S saving the outgoing RSP.  The task must not become READY/queued
+ * until task_context_switch_saved() runs.
+ */
+static void test_blocking_window_wakeup(void)
+{
+    pthread_t waker;
+
+    (void)qm_sched_cpu_set_online(1U, 1);
+    tls_cpu.logical_id = 0U;
+    task_init();
+    task_yield();
+    assert(current_task != NULL && current_task->id == 1U);
+    assert(task_get_state(1U) == TASK_RUNNING);
+
+    atomic_store_explicit(&g_context_save_entered, 0, memory_order_relaxed);
+    atomic_store_explicit(&g_context_save_release, 0, memory_order_relaxed);
+    atomic_store_explicit(&g_hold_context_save, 1, memory_order_release);
+    assert(pthread_create(&waker, NULL, blocking_window_waker, NULL) == 0);
+
+    assert(task_block_current() == 0);
+    atomic_store_explicit(&g_hold_context_save, 0, memory_order_release);
+    assert(pthread_join(waker, NULL) == 0);
+
+    assert(current_task != NULL && current_task->id == 0U);
+    assert(task_get_state(1U) == TASK_READY);
+    assert(task_is_queued(1U) == 1);
+    task_yield();
+    assert(current_task != NULL && current_task->id == 1U);
+    assert(task_get_state(1U) == TASK_RUNNING);
+    assert(task_is_queued(1U) == 0);
+}
+
+/* ---- Real block/wake/reschedule interleaving across two CPUs ---------- */
 static void test_block_wake_race(void)
 {
     pthread_t blocker;
@@ -677,6 +744,7 @@ int main(void)
     test_no_duplicate_enqueue();
     test_dispatch_owns_task();
     test_dispatch_vs_migrate_race();
+    test_blocking_window_wakeup();
     test_block_wake_race();
 
     puts("Per-CPU scheduler state, affinity and cross-core reschedule: PASS");
