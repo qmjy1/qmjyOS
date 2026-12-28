@@ -1367,6 +1367,11 @@ int task_start_ap_scheduler(uint32_t cpu_id)
 {
     struct task *idle;
 
+#ifndef VM_HOST_TEST
+    /* Keep the AP in a non-interruptible scheduler transition until dispatch. */
+    __asm__ volatile("cli" ::: "memory");
+#endif
+
     if (!task_smp_scheduler_enabled() || cpu_id == 0U ||
         cpu_id >= QM_SCHED_MAX_CPUS || !scheduler_started)
         return -1;
@@ -1387,7 +1392,7 @@ int task_start_ap_scheduler(uint32_t cpu_id)
     for (;;) {
         if (task_ap_dispatch_once(cpu_id) == 0) {
 #ifndef VM_HOST_TEST
-            __asm__ volatile("sti; hlt" ::: "memory");
+            __asm__ volatile("sti; hlt; cli" ::: "memory");
 #endif
         }
     }
