@@ -30,7 +30,6 @@ void switch_to(struct context **old_context, struct context *new_context)
 }
 
 static uint64_t observed_tss_rsp0;
-uint64_t *ring3_saved_kernel_rsp_ptr;
 
 qm_status_t qm_process_runtime_switch(uint64_t process_id)
 {
@@ -128,7 +127,7 @@ int main(void)
     assert((task_kernel_stack_top(1) & 0xFULL) == 0);
     assert(task_kernel_stack_top(TASK_COUNT) == 0);
     assert(observed_tss_rsp0 == task_kernel_stack_top(0));
-    assert(ring3_saved_kernel_rsp_ptr == &current_task->ring3_kernel_rsp);
+    assert(*ring3_saved_kernel_rsp_slot_current() == &current_task->ring3_kernel_rsp);
     assert(task_kernel_stack_top(0) !=
            (uint64_t)(uintptr_t)(current_task->stack + sizeof(current_task->stack)));
     assert(task_set_address_space(0, &first) == 0);
