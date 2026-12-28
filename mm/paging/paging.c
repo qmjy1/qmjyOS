@@ -1,6 +1,49 @@
 #include "paging.h"
+#include "qmjy/smp.h"
 
-static uint64_t *active_root;
+/* CR3 is per CPU; never keep a single global current-root pointer. */
+static uint64_t *active_roots[QM_SMP_MAX_CPUS];
+extern qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
+    __attribute__((weak));
+
+static uint32_t vm_current_logical_cpu(void)
+{
+    qm_smp_cpu_local_t *cpu;
+    if (qm_smp_cpu_local_current == 0)
+        return 0U;
+    cpu = qm_smp_cpu_local_current();
+    if (cpu == 0 || cpu->logical_id >= QM_SMP_MAX_CPUS)
+        return 0U;
+    return cpu->logical_id;
+}
+
+static uint64_t *vm_active_root_current(void)
+{
+    return __atomic_load_n(&active_roots[vm_current_logical_cpu()],
+                           __ATOMIC_ACQUIRE);
+}
+
+static int vm_root_active_on_any_cpu(const uint64_t *root)
+{
+    uint32_t cpu;
+    if (root == 0)
+        return 0;
+    for (cpu = 0U; cpu < QM_SMP_MAX_CPUS; ++cpu) {
+        if (__atomic_load_n(&active_roots[cpu], __ATOMIC_ACQUIRE) == root)
+            return 1;
+    }
+    return 0;
+}
+
+static int vm_any_root_active(void)
+{
+    uint32_t cpu;
+    for (cpu = 0U; cpu < QM_SMP_MAX_CPUS; ++cpu) {
+        if (__atomic_load_n(&active_roots[cpu], __ATOMIC_ACQUIRE) != 0)
+            return 1;
+    }
+    return 0;
+}
 
 #define VM_TABLE_COUNT 256U
 #define VM_ASPACE_MAGIC 0x41535043U
@@ -251,7 +294,7 @@ int vm_init(void) {
      * Never destroy page tables while CR3 may still reference them.
      * A reboot or a dedicated deactivation path is required first.
      */
-    if (active_root != 0)
+    if (vm_any_root_active())
         return VM_ERR_ACTIVE;
 
     for (size_t i = 0; i < VM_TABLE_COUNT; ++i) {
@@ -260,7 +303,8 @@ int vm_init(void) {
     }
     tables_used = 0;
     root_table = 0;
-    active_root = 0;
+    for (size_t i = 0; i < QM_SMP_MAX_CPUS; ++i)
+        __atomic_store_n(&active_roots[i], (uint64_t *)0, __ATOMIC_RELEASE);
 
     uint64_t *root = allocate_table();
     uint64_t *pdpt = allocate_table();
@@ -318,7 +362,7 @@ int vm_map_page(uint64_t va, uint64_t pa, uint64_t flags) {
      * If this address was cached as non-present, or had an older
      * translation, discard that translation after changing the PTE.
      */
-    if (active_root == root_table) {
+    if (vm_active_root_current() == root_table) {
         status = vm_invalidate_page(va);
         if (status != VM_OK)
             return status;
@@ -358,7 +402,7 @@ int vm_unmap_page(uint64_t va) {
         release_table(child);
     }
 
-    if (active_root == root_table) {
+    if (vm_active_root_current() == root_table) {
         status = vm_invalidate_page(va);
         if (status != VM_OK)
             return status;
@@ -538,7 +582,7 @@ int vm_self_test(void) {
  */
 int vm_is_active(void)
 {
-    return active_root != 0;
+    return vm_active_root_current() != 0;
 }
 
 int vm_invalidate_page(uint64_t virtual_address)
@@ -546,7 +590,7 @@ int vm_invalidate_page(uint64_t virtual_address)
     if (!is_low_canonical(virtual_address))
         return VM_ERR_ADDRESS;
 
-    if (active_root == 0)
+    if (vm_active_root_current() == 0)
         return VM_OK;
 
 #ifdef VM_HOST_TEST
@@ -563,7 +607,8 @@ static int activate_root(uint64_t *root_table_pointer)
     if (root_table_pointer == 0 || (root & (VM_PAGE_SIZE - 1U)) != 0)
         return VM_ERR_CORRUPT;
 #ifdef VM_HOST_TEST
-    active_root = root_table_pointer;
+    __atomic_store_n(&active_roots[vm_current_logical_cpu()],
+                     root_table_pointer, __ATOMIC_RELEASE);
     return VM_OK;
 #else
     if (root >= (1ULL << 30))
@@ -573,7 +618,8 @@ static int activate_root(uint64_t *root_table_pointer)
     if ((current_cr3 & VM_ADDR_MASK) != (root & VM_ADDR_MASK)) {
         __asm__ volatile("mov %0, %%cr3" : : "r"(root) : "memory");
     }
-    active_root = root_table_pointer;
+    __atomic_store_n(&active_roots[vm_current_logical_cpu()],
+                     root_table_pointer, __ATOMIC_RELEASE);
     return VM_OK;
 #endif
 }
@@ -587,7 +633,8 @@ int vm_activate(void)
 
 uint64_t vm_current_root_physical(void)
 {
-    return active_root ? (uint64_t)(uintptr_t)active_root : 0;
+    uint64_t *root = vm_active_root_current();
+    return root ? (uint64_t)(uintptr_t)root : 0;
 }
 
 
@@ -620,7 +667,7 @@ static int map_page_in_root(uint64_t *root, uint64_t va, uint64_t pa,
         return VM_ERR_EXISTS;
     }
     *pte = pa | VM_PRESENT | flags;
-    if (active_root == root)
+    if (vm_active_root_current() == root)
         return vm_invalidate_page(va);
     return VM_OK;
 }
@@ -648,7 +695,7 @@ static int protect_page_in_root(uint64_t *root, uint64_t va, uint64_t flags)
         return VM_ERR_NOT_MAPPED;
     old_entry = *pte;
     *pte = (old_entry & VM_ADDR_MASK) | VM_PRESENT | flags;
-    if (active_root == root)
+    if (vm_active_root_current() == root)
         return vm_invalidate_page(va);
     return VM_OK;
 }
@@ -680,7 +727,7 @@ static int unmap_page_in_root(uint64_t *root, uint64_t va)
         parent[parent_index] = 0;
         release_table(child);
     }
-    if (active_root == root)
+    if (vm_active_root_current() == root)
         return vm_invalidate_page(va);
     return VM_OK;
 }
@@ -796,7 +843,7 @@ int vm_address_space_destroy(vm_address_space_t *space)
 
     status = address_space_root(space, &root);
     if (status != VM_OK) return status;
-    if (active_root == root) return VM_ERR_ACTIVE;
+    if (vm_root_active_on_any_cpu(root)) return VM_ERR_ACTIVE;
     pdpt = table_from_physical(space->pdpt_physical);
     if (pdpt == 0) return VM_ERR_CORRUPT;
 
