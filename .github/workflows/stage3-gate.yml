@@ -110,7 +110,7 @@ jobs:
           set -uo pipefail
           E=/tmp/evidence
           shopt -s nullglob
-          logs=(build/test-evidence/qemu-smp-sched/*/serial-*.log build/test-evidence/qemu-smp-stress/*/serial-*.log build/test-evidence/qemu-smp/*/serial-*.log)
+          logs=(build/test-evidence/qemu-smp-sched/*/serial-*.log build/test-evidence/qemu-smp-stress/*/serial-*.log build/test-evidence/qemu-smp-stress/*/debugcon-*.log build/test-evidence/qemu-smp/*/serial-*.log)
           : > "$E/PANIC.txt"
           for log in "${logs[@]}"; do
             [ -f "$log" ] || continue
@@ -136,7 +136,7 @@ jobs:
           if [ -d build/test-evidence ]; then cp -r build/test-evidence "$out/test-evidence"; fi
           # Full SMP logs reach tens of MiB per run; keep them verbatim but
           # gzipped so the evidence branch stays usable.
-          find "$out/test-evidence" -name 'serial-*.log' -exec gzip -9 {} \; 2>/dev/null || true
+          find "$out/test-evidence" \( -name 'serial-*.log' -o -name 'debugcon-*.log' \) -exec gzip -9 {} \; 2>/dev/null || true
           for f in kernel64.elf kernel.elf kernel64.bin; do [ -f "$f" ] && cp "$f" "$out/"; done
           for f in System.map kernel64.map; do [ -f "$f" ] && cp "$f" "$out/"; done
           printf 'run=%s\nbranch=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$BRANCH" "$GITHUB_SHA" > "$out/RUN.txt"
