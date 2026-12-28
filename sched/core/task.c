@@ -257,9 +257,15 @@ uint32_t task_current_id(void)
 
 task_state_t task_get_state(uint32_t task_id)
 {
+    task_state_t state;
+    uintptr_t irq_flags;
+
     if (task_id >= TASK_COUNT)
         return TASK_UNUSED;
-    return tasks[task_id].state;
+    irq_flags = task_lock_acquire();
+    state = tasks[task_id].state;
+    task_lock_release(irq_flags);
+    return state;
 }
 
 /*
@@ -1076,9 +1082,30 @@ uint32_t task_home_cpu(uint32_t task_id)
 
 int task_is_queued(uint32_t task_id)
 {
+    int queued;
+    uintptr_t irq_flags;
+
     if (task_id >= TASK_COUNT)
         return -1;
-    return tasks[task_id].queued != 0U ? 1 : 0;
+    irq_flags = task_lock_acquire();
+    queued = tasks[task_id].queued != 0U ? 1 : 0;
+    task_lock_release(irq_flags);
+    return queued;
+}
+
+int task_get_ownership_snapshot(uint32_t task_id, task_state_t *out_state,
+                                int *out_queued)
+{
+    uintptr_t irq_flags;
+
+    if (task_id >= TASK_COUNT || out_state == NULL || out_queued == NULL)
+        return -1;
+
+    irq_flags = task_lock_acquire();
+    *out_state = tasks[task_id].state;
+    *out_queued = tasks[task_id].queued != 0U ? 1 : 0;
+    task_lock_release(irq_flags);
+    return 0;
 }
 
 int task_resched_cpu(uint32_t cpu_id)
