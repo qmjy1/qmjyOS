@@ -5,6 +5,7 @@
 .global task_trampoline
 
 .extern task_exit
+.extern task_context_switch_saved
 
 # struct context:
 #   0: r15
@@ -23,8 +24,16 @@ switch_to:
     push %r14
     push %r15
 
+    /*
+     * Keep the destination context in callee-saved R13 while the post-save
+     * hook finalizes any TASK_BLOCKING -> BLOCKED/READY transition.
+     */
+    mov %rsi, %r13
     mov %rsp, (%rdi)
-    mov %rsi, %rsp
+    sub $8, %rsp
+    call task_context_switch_saved
+    add $8, %rsp
+    mov %r13, %rsp
 
     pop %r15
     pop %r14
