@@ -1336,16 +1336,22 @@ int task_ap_dispatch_once(uint32_t cpu_id)
         task_lock_release(irq_flags);
         return 0;
     }
-    next->state = TASK_RUNNING;
-    (void)qm_sched_cpu_set_current(cpu_id, (void *)next);
-    task_lock_release(irq_flags);
-
-    if (task_activate_address_space(next) != VM_OK) {
-        irq_flags = task_lock_acquire();
-        next->state = TASK_DEAD;
+    {
+        unsigned int previous_index = cpu_index[cpu_id];
+        next->state = TASK_RUNNING;
+        cpu_index[cpu_id] = next->id;
+        (void)qm_sched_cpu_set_current(cpu_id, (void *)next);
         task_lock_release(irq_flags);
-        (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
-        return -1;
+
+        if (task_activate_address_space(next) != VM_OK) {
+            irq_flags = task_lock_acquire();
+            next->state = TASK_DEAD;
+            cpu_index[cpu_id] = previous_index;
+            (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
+            task_lock_release(irq_flags);
+            task_activate_kernel_stack(idle);
+            return -1;
+        }
     }
     task_activate_kernel_stack(next);
     (void)qm_sched_cpu_note_switch(cpu_id);
