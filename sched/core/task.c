@@ -221,8 +221,6 @@ static void task_ready_wake_locked(struct task *task)
     QM_SMP_STRESS_HOOK(qm_smp_stress_note_wake_requeue_failed);
 }
 
-}
-
 /*
  * switch.S calls this only after saving the outgoing task's RSP.  A remote wake
  * during TASK_BLOCKING is published only now, when another CPU can safely
