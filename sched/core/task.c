@@ -243,7 +243,7 @@ static void task_activate_kernel_stack(const struct task *task)
                          (uint32_t)sizeof(task->interrupt_stack));
     if (qm_x86_64_tss_set_rsp0 != 0)
         qm_x86_64_tss_set_rsp0(top);
-    __atomic_store_n(*ring3_saved_kernel_rsp_slot_current(),
+    __atomic_store_n(ring3_saved_kernel_rsp_slot_current(),
                      (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp,
                      __ATOMIC_RELEASE);
     (void)qm_smp_cpu_local_set_current_task((void *)task);
