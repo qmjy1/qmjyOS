@@ -19,6 +19,7 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 /* ---------------------------------------------------------------- stubs */
 
@@ -638,11 +639,16 @@ static void *race_waker(void *opaque)
 
 static void *blocking_window_waker(void *opaque)
 {
+    unsigned int spins;
     (void)opaque;
     tls_cpu.logical_id = 1U;
-    while (atomic_load_explicit(&g_context_save_entered,
-                                memory_order_acquire) == 0)
+    for (spins = 0U; spins < 1000000U; ++spins) {
+        if (atomic_load_explicit(&g_context_save_entered,
+                                 memory_order_acquire) != 0)
+            break;
         sched_yield();
+    }
+    assert(spins < 1000000U);
 
     /* The context has not been saved yet: it must be BLOCKING and unqueued. */
     assert(task_get_state(1U) == TASK_BLOCKING);
@@ -734,6 +740,8 @@ static void test_block_wake_race(void)
 
 int main(void)
 {
+    /* Fail fast instead of leaving CI stuck if a scheduler regression deadlocks. */
+    alarm(60);
     test_state_basics();
     test_resched_skips_parked_cpu();
     test_reschedule_plumbing();
@@ -748,5 +756,6 @@ int main(void)
     test_block_wake_race();
 
     puts("Per-CPU scheduler state, affinity and cross-core reschedule: PASS");
+    alarm(0);
     return 0;
 }
