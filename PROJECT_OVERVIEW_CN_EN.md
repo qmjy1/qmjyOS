@@ -337,3 +337,17 @@ QBoot 现已定义共享的 512 字节校验配置格式。BIOS 将配置放在 
 x86_64 内核现为每个 CPU 分配启动栈及独立 GDT/TSS，BSP 已使用自己的描述符表。这消除了共享 TSS 的一个架构限制，但尚未实现 AP 启动、APIC 定时器路由、每 CPU 调度状态、跨核唤醒或 SMP 安全的进程运行时。SMP 仍保持禁用并受门控。
 
 当前审查环境缺少 Clang、LLD 和 QEMU。主机格式/描述符测试及 GNU 汇编/镜像布局检查已通过，但 BIOS/UEFI 目标构建和固件运行行为在此环境未验证。第四阶段仍在进行中。
+
+
+
+## Current engineering and release status — 2026-12-29 / 当前工程与发布状态
+
+The current main commit is `fdb36cf4d38f8288975b2ced18788c0389655769`. GitHub Actions [run #52330980930](https://github.com/qmjy1/qmjyOS/actions/runs/52330980930) passed all main CI jobs: QBuild 2.0.0 build and full host suite, cache/artifact checks, ASan/UBSan, QFS crash-consistency and IDE persistence, BIOS QEMU boot/AP scheduling at 2/4 CPUs, and UEFI OVMF boot/AP scheduling at 2/4 CPUs.
+
+The Stage 3 stress gate is a separate acceptance requirement. The last fully inspected run [#52338063229](https://github.com/qmjy1/qmjyOS/actions/runs/52338063229) passed UEFI 2/4 stress and BIOS 2 stress but failed BIOS 4 stress with an Invalid Opcode panic and CPU-progress stall. The panic diagnostic path has been expanded on the Stage 3 branch; until a fresh complete 2/4 BIOS/UEFI stress matrix passes, Phase 3 SMP stress is not accepted.
+
+Phase 4 remains in progress. The repository has PCI enumeration/resource/driver foundations, MMIO/INTx support, a host-tested legacy PCI IDE → block → MBR → QFS/VFS path, and QBoot BIOS/UEFI boot configuration/recovery-safe-mode groundwork. It does not yet have a production driver/storage stack, native AHCI/NVMe/DMA, a full recovery shell, or an installer.
+
+The repository tree contains placeholder directories rather than complete product implementations for desktop, installer, recovery and most applications; it has no QPE source path. AArch64 contains only foundation placeholders/README and is not a supported boot target. Do not advertise these as available features. The full 0.1.0 acceptance scope is therefore not met; 2026-12-31 cannot be treated as an approved full-scope release date.
+
+主分支常规 CI 已全绿，但 Stage 3 四核 BIOS 压力门槛仍失败；Phase 4 仍在进行中。桌面、应用、安装器、恢复环境、QPE 和 AArch64 不能作为已交付能力宣传。完整 0.1.0 验收尚未达成。
