@@ -65,6 +65,8 @@ int task_configure_user_process(uint32_t task_id, uint64_t process_id,
                                 uint64_t user_entry);
 int task_spawn_user_process(uint64_t process_id, uint32_t *out_task_id);
 uint64_t task_kernel_stack_top(uint32_t task_id);
+/* Current CPU's saved Ring 3 -> Ring 0 continuation slot, used by entry asm. */
+uint64_t *ring3_saved_kernel_rsp_slot_current(void);
 uint64_t task_current_process_id(void);
 uint32_t task_current_id(void);
 task_state_t task_get_state(uint32_t task_id);
@@ -85,6 +87,9 @@ uint32_t task_home_cpu(uint32_t task_id);
  * be seen twice; the stress build counts the second case as "dup".
  */
 int task_is_queued(uint32_t task_id);
+/* Atomically snapshot state and run-queue ownership under the task-table lock. */
+int task_get_ownership_snapshot(uint32_t task_id, task_state_t *out_state,
+                                int *out_queued);
 int task_resched_cpu(uint32_t cpu_id);
 uint32_t task_cpu_runnable(uint32_t cpu_id);
 void task_set_ipi_transport(qm_sched_ipi_fn send, void *context);

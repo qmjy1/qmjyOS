@@ -16,7 +16,6 @@
 extern void switch_to(struct context **old_ctx, struct context *new_ctx);
 extern void task_trampoline(void);
 extern void ring3_enter(uint64_t user_rsp, uint64_t user_rip);
-extern uint64_t *ring3_saved_kernel_rsp_ptr;
 extern void qm_x86_64_tss_set_rsp0(uint64_t rsp0)
     __attribute__((weak));
 
@@ -46,6 +45,7 @@ extern void qm_smp_stress_note_wake_requeue_failed(void) __attribute__((weak));
 
 static struct task tasks[TASK_COUNT];
 static struct task idle_tasks[QM_SCHED_MAX_CPUS];
+static uint64_t *g_ring3_saved_kernel_rsp_slots[QM_SCHED_MAX_CPUS];
 struct task *current_task = 0;
 static unsigned int cpu_index[QM_SCHED_MAX_CPUS];
 static uint32_t task_quantum_elapsed = 0;
@@ -106,6 +106,20 @@ static uint32_t task_local_cpu_id(void)
 static uint32_t task_ready_cpu_id(void)
 {
     return qm_sched_cpu_logical_id();
+}
+
+/*
+ * Assembly entry/exit must resolve the saved CPL0 continuation on the current
+ * CPU.  A single global pointer is overwritten whenever an AP switches tasks,
+ * corrupting a simultaneous BSP Ring 3 exit.
+ */
+uint64_t *ring3_saved_kernel_rsp_slot_current(void)
+{
+    uint32_t cpu_id = task_local_cpu_id();
+    if (cpu_id >= QM_SCHED_MAX_CPUS)
+        cpu_id = 0U;
+    return __atomic_load_n(&g_ring3_saved_kernel_rsp_slots[cpu_id],
+                           __ATOMIC_ACQUIRE);
 }
 
 static struct task *task_current_local(void)
@@ -230,8 +244,14 @@ static void task_activate_kernel_stack(const struct task *task)
                          (uint32_t)sizeof(task->interrupt_stack));
     if (qm_x86_64_tss_set_rsp0 != 0)
         qm_x86_64_tss_set_rsp0(top);
-    ring3_saved_kernel_rsp_ptr =
-        (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp;
+    {
+        uint32_t cpu_id = task_local_cpu_id();
+        if (cpu_id >= QM_SCHED_MAX_CPUS)
+            cpu_id = 0U;
+        __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[cpu_id],
+                         (uint64_t *)(uintptr_t)&task->ring3_kernel_rsp,
+                         __ATOMIC_RELEASE);
+    }
     (void)qm_smp_cpu_local_set_current_task((void *)task);
 }
 
@@ -257,9 +277,15 @@ uint32_t task_current_id(void)
 
 task_state_t task_get_state(uint32_t task_id)
 {
+    task_state_t state;
+    uintptr_t irq_flags;
+
     if (task_id >= TASK_COUNT)
         return TASK_UNUSED;
-    return tasks[task_id].state;
+    irq_flags = task_lock_acquire();
+    state = tasks[task_id].state;
+    task_lock_release(irq_flags);
+    return state;
 }
 
 /*
@@ -709,6 +735,8 @@ void task_init(void)
         tasks[i].queued = 0U;
     }
     for (i = 0U; i < QM_SCHED_MAX_CPUS; ++i) {
+        __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[i],
+                         (uint64_t *)0, __ATOMIC_RELEASE);
         task_init_one(&idle_tasks[i], TASK_INVALID_ID, task_idle, TASK_READY);
         idle_tasks[i].home_cpu = i;
         idle_tasks[i].queued = 0U;
@@ -1076,9 +1104,30 @@ uint32_t task_home_cpu(uint32_t task_id)
 
 int task_is_queued(uint32_t task_id)
 {
+    int queued;
+    uintptr_t irq_flags;
+
     if (task_id >= TASK_COUNT)
         return -1;
-    return tasks[task_id].queued != 0U ? 1 : 0;
+    irq_flags = task_lock_acquire();
+    queued = tasks[task_id].queued != 0U ? 1 : 0;
+    task_lock_release(irq_flags);
+    return queued;
+}
+
+int task_get_ownership_snapshot(uint32_t task_id, task_state_t *out_state,
+                                int *out_queued)
+{
+    uintptr_t irq_flags;
+
+    if (task_id >= TASK_COUNT || out_state == NULL || out_queued == NULL)
+        return -1;
+
+    irq_flags = task_lock_acquire();
+    *out_state = tasks[task_id].state;
+    *out_queued = tasks[task_id].queued != 0U ? 1 : 0;
+    task_lock_release(irq_flags);
+    return 0;
 }
 
 int task_resched_cpu(uint32_t cpu_id)
@@ -1235,6 +1284,7 @@ int task_ap_dispatch_once(uint32_t cpu_id)
     switch_to(&idle->ctx, next->ctx);
     /* Resumes here after the task blocks, exits or is preempted away. */
     (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
+    task_activate_kernel_stack(idle);
     return 1;
 }
 
@@ -1258,6 +1308,7 @@ int task_start_ap_scheduler(uint32_t cpu_id)
     idle->state = TASK_RUNNING;
     (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
     (void)qm_sched_cpu_set_started(cpu_id);
+    task_activate_kernel_stack(idle);
     serial_line_begin();
     serial_puts("[SMP-SCHED] AP scheduler running on cpu=");
     task_serial_hex32(cpu_id);

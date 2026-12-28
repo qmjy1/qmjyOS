@@ -1,6 +1,14 @@
 #include "paging.h"
+#include "qmjy/smp.h"
 #include <assert.h>
 #include <stdio.h>
+
+static _Thread_local qm_smp_cpu_local_t test_cpu;
+
+qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
+{
+    return &test_cpu;
+}
 
 static void test_independent_address_spaces(void)
 {
@@ -66,16 +74,35 @@ static void test_independent_address_spaces(void)
     assert(pa_first == 0x00201234ULL);
     assert((flags_first & VM_USER) == 0);
 
-    /* Exercise real root selection in the host model without privileged CR3. */
+    /*
+     * Model two CPUs with independent CR3 roots.  Activating a root on CPU 1
+     * must not overwrite CPU 0's current-root record, and a root active on
+     * either CPU must not be destroyed.
+     */
+    test_cpu.logical_id = 0U;
     assert(vm_address_space_activate(&first) == VM_OK);
     assert(vm_current_root_physical() == first.root_physical);
+    assert(vm_init() == VM_ERR_ACTIVE);
+
+    test_cpu.logical_id = 1U;
     assert(vm_address_space_activate(&second) == VM_OK);
+    assert(vm_current_root_physical() == second.root_physical);
+    assert(vm_address_space_destroy(&second) == VM_ERR_ACTIVE);
+
+    test_cpu.logical_id = 0U;
+    assert(vm_current_root_physical() == first.root_physical);
+    assert(vm_address_space_destroy(&first) == VM_ERR_ACTIVE);
+    assert(vm_activate() == VM_OK);
+    assert(vm_current_root_physical() == vm_root_physical());
+    assert(vm_address_space_destroy(&first) == VM_OK);
+
+    test_cpu.logical_id = 1U;
     assert(vm_current_root_physical() == second.root_physical);
     assert(vm_activate() == VM_OK);
     assert(vm_current_root_physical() == vm_root_physical());
-
-    assert(vm_address_space_destroy(&first) == VM_OK);
     assert(vm_address_space_destroy(&second) == VM_OK);
+
+    test_cpu.logical_id = 0U;
     assert(first.magic == 0 && second.magic == 0);
     assert(vm_unmap_page(VM_KERNEL_MMIO_BASE) == VM_OK);
     assert(vm_tables_used() == tables_before);
