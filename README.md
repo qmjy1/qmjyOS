@@ -386,3 +386,13 @@ The usercopy self-test was updated to use the paging subsystem's integer status 
 usercopy 自测试现已改为使用分页子系统的整数状态接口，同时覆盖 supervisor read/write 两个故障恢复方向，并在失败时输出数值状态码。这些修改不等于硬件恢复已验收：用户最近提供的 BIOS 日志仍显示旧自测试失败，而本环境不能运行 QEMU/OVMF。BIOS 与 UEFI 运行标记通过前，第三阶段仍未完成。第四阶段目前只有建议范围，详见[第四阶段系统集成计划](docs/roadmap/PHASE4_INTEGRATION_PLAN_CN_EN.md)。
 
 > **Current source audit (2026-12-04):** Status, validation evidence and remaining blockers.
+
+
+
+## Current release readiness — 2026-12-29
+
+Main commit `fdb36cf4d38f8288975b2ced18788c0389655769` passed GitHub Actions run [#52330980930](https://github.com/qmjy1/qmjyOS/actions/runs/52330980930), including QBuild 2.0.0, host regressions, ASan/UBSan, QFS crash-consistency and IDE persistence, BIOS QEMU boot/AP scheduling, and UEFI OVMF boot/AP scheduling. BIOS and UEFI AP functional scheduling was exercised with 2 and 4 CPUs.
+
+**Important boundary:** independent Stage 3 SMP stress acceptance is still open. Run [#52338063229](https://github.com/qmjy1/qmjyOS/actions/runs/52338063229) passed BIOS 2-CPU and UEFI 2/4-CPU stress, but BIOS 4-CPU stress hit an Invalid Opcode panic and a CPU-progress stall. A panic-diagnostic follow-up is under test; no Stage 3 stress PASS is claimed until the complete BIOS/UEFI 2/4 matrix passes.
+
+The full qmjyOS 0.1.0 feature checklist is not release-ready: desktop/application, installer, recovery, QPE and AArch64 deliverables are not implemented in this repository. See [0.1.0 Acceptance Checklist](docs/roadmap/0.1.0_ACCEPTANCE_CN_EN.md) for the evidence ledger and release-scope decision. A green main CI pipeline is not a full OS release acceptance.
