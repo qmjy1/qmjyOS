@@ -735,6 +735,8 @@ void task_init(void)
         tasks[i].queued = 0U;
     }
     for (i = 0U; i < QM_SCHED_MAX_CPUS; ++i) {
+        __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[i],
+                         (uint64_t *)0, __ATOMIC_RELEASE);
         task_init_one(&idle_tasks[i], TASK_INVALID_ID, task_idle, TASK_READY);
         idle_tasks[i].home_cpu = i;
         idle_tasks[i].queued = 0U;
