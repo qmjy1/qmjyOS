@@ -65,6 +65,8 @@ int task_configure_user_process(uint32_t task_id, uint64_t process_id,
                                 uint64_t user_entry);
 int task_spawn_user_process(uint64_t process_id, uint32_t *out_task_id);
 uint64_t task_kernel_stack_top(uint32_t task_id);
+/* Current CPU's saved Ring 3 -> Ring 0 continuation slot, used by entry asm. */
+uint64_t *ring3_saved_kernel_rsp_slot_current(void);
 uint64_t task_current_process_id(void);
 uint32_t task_current_id(void);
 task_state_t task_get_state(uint32_t task_id);
