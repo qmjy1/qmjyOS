@@ -43,7 +43,6 @@ void switch_to(struct context **old_context, struct context *new_context)
         *old_context = new_context;
 }
 
-uint64_t *ring3_saved_kernel_rsp_ptr;
 
 qm_status_t qm_process_runtime_switch(uint64_t process_id)
 {
@@ -451,9 +450,28 @@ static void test_dispatch_owns_task(void)
     assert(task_migrate(first, 1U) == 0);
     assert(task_migrate(second, 1U) == 0);
     assert(qm_sched_cpu_queue_count(1U) == 2U);
+    assert(ring3_saved_kernel_rsp_slot_current() ==
+           &current_task->ring3_kernel_rsp);
 
     tls_cpu.logical_id = 1U;
     assert(task_ap_dispatch_once(1U) == 1);
+    /*
+     * The host switch stub returns to the AP idle continuation.  Its RSP0 and
+     * Ring 3 continuation slot must be restored without touching the BSP slot.
+     */
+    {
+        struct task *ap_idle =
+            (struct task *)qm_sched_cpu_idle_task(1U);
+        assert(ap_idle != NULL);
+        assert(qm_sched_cpu_current_task(1U) == ap_idle);
+        assert(ring3_saved_kernel_rsp_slot_current() ==
+               &ap_idle->ring3_kernel_rsp);
+    }
+    tls_cpu.logical_id = 0U;
+    assert(ring3_saved_kernel_rsp_slot_current() ==
+           &current_task->ring3_kernel_rsp);
+    tls_cpu.logical_id = 1U;
+
     /* Exactly one task was taken off the queue and published as RUNNING. */
     assert(qm_sched_cpu_queue_count(1U) == 1U);
     assert(task_get_state(first) == TASK_RUNNING);
@@ -552,10 +570,16 @@ static atomic_uint g_race_violations;
 
 static void race_check_ownership(void)
 {
-    int state = task_get_state(1U);
-    int queued = task_is_queued(1U);
+    task_state_t state;
+    int queued;
 
-    if (queued < 0)
+    /*
+     * State and queue ownership are one invariant protected by the scheduler's
+     * task-table lock.  Reading them through two independent getters permits a
+     * legitimate block/wake transition between reads and creates a false
+     * violation in this concurrent host test.
+     */
+    if (task_get_ownership_snapshot(1U, &state, &queued) != 0)
         return;
     if (state == TASK_RUNNING && queued != 0)
         atomic_fetch_add_explicit(&g_race_violations, 1U, memory_order_relaxed);
