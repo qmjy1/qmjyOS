@@ -96,11 +96,10 @@ static uint32_t serial_cpu_slot(void)
 /* Take the console for one line; interrupts stay off so a nested print cannot
    deadlock against the CPU that already owns the port.
 
-   The spin is bounded: a CPU that dies while holding the console (fault, NMI
-   storm, halted AP) must not turn every other CPU's log write into a permanent
-   hang, because that would also swallow the panic text explaining the fault.
-   If the limit is hit the caller writes anyway, unsynchronised, and one
-   diagnostic line records the degraded console. */
+   The spin is bounded so a CPU that dies while holding the console cannot
+   permanently stall every other CPU.  On timeout the caller drops the affected
+   line/byte and records the loss; it must never write without the lock, because
+   doing so corrupts the shared UART stream under SMP contention. */
 #define QM_SERIAL_LOCK_SPIN_LIMIT 100000000U
 static uint32_t serial_lock_skips;
 
@@ -116,7 +115,7 @@ static uint64_t serial_console_acquire(int *acquired)
             if (++spins >= QM_SERIAL_LOCK_SPIN_LIMIT) {
                 (void)__atomic_add_fetch(&serial_lock_skips, 1U,
                                          __ATOMIC_RELAXED);
-                return flags; /* give up; caller writes without the lock */
+                return flags; /* give up; caller drops output rather than interleaving */
             }
         }
     }
