@@ -43,7 +43,6 @@ void switch_to(struct context **old_context, struct context *new_context)
         *old_context = new_context;
 }
 
-uint64_t *ring3_saved_kernel_rsp_ptr;
 
 qm_status_t qm_process_runtime_switch(uint64_t process_id)
 {
