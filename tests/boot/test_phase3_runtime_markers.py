@@ -68,7 +68,7 @@ if "qm_ap_startup_one" not in AP_STARTUP or "QM_LAPIC_IPI_STARTUP" not in AP_STA
     raise SystemExit("[FAIL] bounded AP startup handshake is missing")
 if "reschedule_pending" not in CPU_LOCAL or "runnable_count" not in CPU_LOCAL:
     raise SystemExit("[FAIL] per-CPU reschedule/runnable state is missing")
-if "ring3_saved_kernel_rsp_ptr" not in RING3_ASM or "&task->ring3_kernel_rsp" not in SCHEDULER:
+if "ring3_saved_kernel_rsp_slot_current" not in RING3_ASM or "g_ring3_saved_kernel_rsp_slots" not in SCHEDULER or "&task->ring3_kernel_rsp" not in SCHEDULER:
     raise SystemExit("[FAIL] per-task Ring 3 kernel continuation slot is missing")
 if "qm_process_runtime_switch(qm_process_handle_t id)" not in RUNTIME:
     raise SystemExit("[FAIL] runtime address-space switching API is missing")
