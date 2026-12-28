@@ -31,3 +31,20 @@ QBuild 2.0.0 保留 QBuild 1.0.0 项目管理能力和旧 CLI，并将默认内�
 
 ## 验收边界
 静态检查和 Host 单元测试不等于固件运行测试。若 BIOS QEMU 或 UEFI OVMF 尚未运行或失败，必须明确标记未验收，不得只凭编译通过宣布 QBuild 2.0.0 完成。
+
+
+
+## 远程 CI 验证记录 — 2026-12-29
+
+主分支提交 `fdb36cf4d38f8288975b2ced18788c0389655769` 对应 GitHub Actions [run #52330980930](https://github.com/qmjy1/qmjyOS/actions/runs/52330980930) 的全部任务通过。该次远程 CI 已实际执行并通过：
+
+- QBuild 2.0.0 内核 DAG 构建与产物清单校验。
+- 增量 DAG 缓存验证。
+- 完整 QBuild Host 测试套件。
+- ASan/UBSan 主机测试。
+- QFS Host 与崩溃一致性测试。
+- QEMU IDE 跨独立启动持久化测试。
+- BIOS QEMU 启动、AP 2/4 CPU 调度、旧 Make BIOS 构建兼容性。
+- UEFI OVMF 启动、AP 2/4 CPU 调度、旧 Make UEFI 构建兼容性。
+
+**验收边界：** 该结果足以证明主分支上 QBuild 2.0.0 构建与 CI 所覆盖的 BIOS/UEFI 目标流程通过；不代表 AArch64 支持，也不代表 Stage 3 独立四核 SMP 压力门槛已通过。完整 BIOS/UEFI 2/4 CPU 压力验收见 Stage 3 gate 证据，不能由本工作流的 AP 功能调度测试替代。

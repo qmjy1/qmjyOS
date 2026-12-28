@@ -119,3 +119,16 @@ These are QEMU interrupt-delivery results, not SMP scheduler acceptance. No task
 BIOS 与 OVMF QEMU `-smp 2/4` 矩阵现要求每个 AP 至少收到四次定时器中断，并校验各 AP 的本地 tick 数等于成功 LAPIC EOI 数。检查期间关闭 BSP 本地中断，并确认 BSP tick 基线不变。专用固定向量 IPI 覆盖 BSP→每个 AP、AP→BSP，以及四核时 AP1→AP2；逐 CPU 接收计数必须与 EOI 数一致。真实串口日志保存在 `build/test-evidence/qemu-smp/`，并由 BIOS/UEFI CI 工作流上传。本地运行日志清单见[第三阶段收尾状态](../development/PHASE3_CLOSEOUT_2026-12-07_CN_EN.md)。
 
 这些是 QEMU 中断投递结果，不代表 SMP 调度验收。AP 上没有触发任务切换；多任务并发执行、reschedule IPI、迁移、锁竞争压力、TLB shootdown、设备外部中断和真实硬件验证仍未完成。Phase 3 未完成，Phase 4 也未验收。
+
+
+
+## Evidence and scope refresh — 2026-12-29 / 证据与范围更新
+
+The main-branch CI run [#52330980930](https://github.com/qmjy1/qmjyOS/actions/runs/52330980930) confirms BIOS and UEFI kernel/boot paths, BIOS and UEFI AP functional scheduling at 2/4 CPUs, QFS IDE persistence, QFS crash-consistency, the complete QBuild host suite and ASan/UBSan for the merged main commit.
+
+The separate Stage 3 stress gate is not yet closed: BIOS 4-CPU stress produced an Invalid Opcode panic in run [#52338063229](https://github.com/qmjy1/qmjyOS/actions/runs/52338063229), while BIOS 2-CPU and UEFI 2/4-CPU stress passed. A diagnostic revalidation [#52385032531](https://github.com/qmjy1/qmjyOS/actions/runs/52385032531) adds CPU/APIC identity and register state to the panic output. This does not change the acceptance rule: all BIOS/UEFI 2/4-CPU stress runs must pass without panic, stalls, duplicate/lost tasks or wake queue failures.
+
+Phase 4 is still not accepted. PCI enumeration, BAR/resource helpers, MMIO mapping, INTx/MSI foundations, the legacy-compatible PCI IDE → block → MBR → QFS/VFS host integration path, and QBoot BIOS/UEFI boot-configuration/safe-mode groundwork exist. The remaining work includes broader BAR/MMIO/interrupt integration, production storage backends and recovery, native AHCI/NVMe/DMA, complete QBoot management, installer and recovery shell, edition localization and release packaging.
+
+The repository has no QPE source path. The desktop, installer and recovery directories are placeholders; they are not bootable or usable product features. AArch64 also remains unsupported as a bootable architecture. These items must stay outside the current release feature claims.
+

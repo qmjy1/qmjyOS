@@ -134,3 +134,19 @@ Phase 4 gained a PCI BAR-to-MMIO mapping layer (`drivers/pci/pci_mmio.[ch]`, inc
 第四阶段新增 PCI BAR 到 MMIO 映射层（含页对齐尺寸计算与引用计数）与 INTx 旋转及 IOAPIC 路由，主机测试为 `test-pci-mmio-intx`。ACPI `_PRT` 解析、驱动接入、AHCI/NVMe 与 DMA 后端仍未完成。
 
 Details and the evidence boundary are recorded in `docs/development/PHASE3_SMP_SCHED_AND_PHASE4_PCI_2026-12-17_CN_EN.md`.
+
+
+
+## Runtime evidence refresh — 2026-12-29 / 运行证据更新
+
+Main commit `fdb36cf4d38f8288975b2ced18788c0389655769` passed GitHub Actions [run #52330980930](https://github.com/qmjy1/qmjyOS/actions/runs/52330980930). Confirmed target-runtime coverage includes BIOS QEMU boot, Ring 3/process and QFS IDE persistence checks, AP functional scheduler execution at 2/4 CPUs, UEFI OVMF runtime and AP functional scheduler execution at 2/4 CPUs. The complete QBuild host regression suite and ASan/UBSan also passed.
+
+A separate long-running Stage 3 stress gate remains open. In the fully inspected run [#52338063229](https://github.com/qmjy1/qmjyOS/actions/runs/52338063229):
+- BIOS 2-CPU stress passed with bad=0, dup=0, wakeq=0, stall=0 and ser=0.
+- UEFI 2-CPU and 4-CPU stress passed with the same invariant counters at zero.
+- BIOS 4-CPU stress failed with an Invalid Opcode exception (vector 6) on a CPU other than the BSP; the recorded RIP was 0x7 and subsequent reports showed that CPU's timer/progress stopped (stall mask 0x4).
+- The run therefore failed overall and cannot be used to accept Phase 3 SMP stress.
+
+The serial output path was changed so it never falls back to unlocked UART writes on lock timeout. This removed the prior class of malformed/interleaved stress lines in later runs, but did not eliminate the independent BIOS four-CPU panic. The Stage 3 branch now prints CPU logical/APIC identity, current-task pointer, interrupted RSP and all general registers in a panic dump. Run [#52385032531](https://github.com/qmjy1/qmjyOS/actions/runs/52385032531) is the diagnostic revalidation; its result must be checked before any further conclusion is made.
+
+本次更新确认：主分支常规 BIOS/UEFI CI、QBuild、ASan/UBSan、QFS IDE 持久化和 2/4 CPU AP 功能调度均通过。但 Stage 3 独立压力门槛尚未通过：上次已完整审阅的运行中，BIOS 四核触发 Invalid Opcode，CPU 进度停止；UEFI 四核和 BIOS/UEFI 双核压力通过。串口无锁回退问题已修复，仍需解决 BIOS 四核 Panic。新增的 panic CPU/寄存器诊断等待 run #52385032531 验证。正式 Phase 3 SMP 压力验收仍保持未完成。
