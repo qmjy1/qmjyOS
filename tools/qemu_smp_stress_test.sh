@@ -55,7 +55,9 @@ for cpus in 2 4; do
     evidence_dir="$EVIDENCE_ROOT/$FIRMWARE-$cpus"
     mkdir -p "$evidence_dir"
     log="$evidence_dir/serial-$RUN_ID.log"
-    [ ! -e "$log" ] || fail "Refusing to overwrite evidence log: $log"
+    debug_log="$evidence_dir/debugcon-$RUN_ID.log"
+    [ ! -e "$log" ] && [ ! -e "$debug_log" ] || \
+        fail "Refusing to overwrite evidence logs: $log / $debug_log"
 
     if [ "$FIRMWARE" = bios ]; then
         qemu_args=(
@@ -66,6 +68,8 @@ for cpus in 2 4; do
             -kernel kernel.elf
             -display none
             -serial "file:$log"
+            -debugcon "file:$debug_log"
+            -global isa-debugcon.iobase=0xe9
             -monitor none
             -no-reboot
             -no-shutdown
@@ -92,6 +96,8 @@ for cpus in 2 4; do
             -display none
             -monitor none
             -serial "file:$log"
+            -debugcon "file:$debug_log"
+            -global isa-debugcon.iobase=0xe9
             -no-reboot
             -no-shutdown
         )
@@ -108,6 +114,12 @@ for cpus in 2 4; do
 
     lines="$(wc -l < "$log" || echo 0)"
     echo "[QEMU SMP STRESS] $FIRMWARE -smp $cpus: $lines serial lines in $log"
+    if [ -s "$debug_log" ] && grep -q "KERNEL PANIC" "$debug_log"; then
+        echo "[QEMU SMP STRESS] Panic captured independently on debugcon: $debug_log" >&2
+        grep -n -E 'KERNEL PANIC|CPU logical=|Vector:|RIP:|RFLAGS:|Interrupted RSP:|CR2:' \
+            "$debug_log" | tail -40 >&2 || true
+        fail "$FIRMWARE -smp $cpus kernel panic (debugcon evidence: $debug_log)"
+    fi
 
     if ! python3 tools/ci/check_smp_stress_log.py "$log" "$cpus" --min-reports 10; then
         fail "$FIRMWARE -smp $cpus log failed the invariant check: $log"
