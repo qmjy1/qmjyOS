@@ -1308,6 +1308,7 @@ int task_start_ap_scheduler(uint32_t cpu_id)
     idle->state = TASK_RUNNING;
     (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
     (void)qm_sched_cpu_set_started(cpu_id);
+    task_activate_kernel_stack(idle);
     serial_line_begin();
     serial_puts("[SMP-SCHED] AP scheduler running on cpu=");
     task_serial_hex32(cpu_id);
