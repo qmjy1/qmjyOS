@@ -17,6 +17,8 @@
 #  48: return RIP (位于 context 之后，不属于 struct context)
 
 switch_to:
+    /* No interrupt may observe the scheduler's half-switched current task. */
+    cli
     push %rbp
     push %rbx
     push %r12
