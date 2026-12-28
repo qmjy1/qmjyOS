@@ -127,7 +127,7 @@ int main(void)
     assert((task_kernel_stack_top(1) & 0xFULL) == 0);
     assert(task_kernel_stack_top(TASK_COUNT) == 0);
     assert(observed_tss_rsp0 == task_kernel_stack_top(0));
-    assert(*ring3_saved_kernel_rsp_slot_current() == &current_task->ring3_kernel_rsp);
+    assert(ring3_saved_kernel_rsp_slot_current() == &current_task->ring3_kernel_rsp);
     assert(task_kernel_stack_top(0) !=
            (uint64_t)(uintptr_t)(current_task->stack + sizeof(current_task->stack)));
     assert(task_set_address_space(0, &first) == 0);
@@ -260,7 +260,7 @@ int main(void)
     assert(current_task->process_id == 77U);
     assert(current_task->user_stack_pointer == 0x7FFFFFF0ULL);
     assert(current_task->user_entry == 0x40000000ULL);
-    assert(ring3_saved_kernel_rsp_ptr == &current_task->ring3_kernel_rsp);
+    assert(ring3_saved_kernel_rsp_slot_current() == &current_task->ring3_kernel_rsp);
     assert(observed_tss_rsp0 == task_kernel_stack_top(2U));
 
     {
