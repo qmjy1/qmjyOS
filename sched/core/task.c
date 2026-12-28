@@ -46,6 +46,7 @@ extern void qm_smp_stress_note_wake_requeue_failed(void) __attribute__((weak));
 static struct task tasks[TASK_COUNT];
 static struct task idle_tasks[QM_SCHED_MAX_CPUS];
 static uint64_t *g_ring3_saved_kernel_rsp_slots[QM_SCHED_MAX_CPUS];
+static struct task *g_pending_block_task[QM_SCHED_MAX_CPUS];
 struct task *current_task = 0;
 static unsigned int cpu_index[QM_SCHED_MAX_CPUS];
 static uint32_t task_quantum_elapsed = 0;
@@ -194,6 +195,15 @@ static qm_status_t task_ready_enqueue_locked(struct task *task)
 static void task_ready_wake_locked(struct task *task)
 {
     task->wake_tick = 0U;
+    if (task->state == TASK_BLOCKING) {
+        /*
+         * The outgoing CPU has not saved this task's context yet.  Record the
+         * wake and let task_context_switch_saved() publish it after the stack
+         * has been parked.
+         */
+        task->wake_pending = 1U;
+        return;
+    }
     task->state = TASK_READY;
     if (task_ready_enqueue_locked(task) == QM_OK) {
         (void)qm_sched_cpu_resched(task->home_cpu);
@@ -209,6 +219,36 @@ static void task_ready_wake_locked(struct task *task)
     task->state = TASK_BLOCKED;
     task->wake_pending = 1U;
     QM_SMP_STRESS_HOOK(qm_smp_stress_note_wake_requeue_failed);
+}
+
+}
+
+/*
+ * switch.S calls this only after saving the outgoing task's RSP.  A remote wake
+ * during TASK_BLOCKING is published only now, when another CPU can safely
+ * resume the saved context.
+ */
+void task_context_switch_saved(void)
+{
+    uint32_t cpu_id = task_local_cpu_id();
+    struct task *task;
+    uintptr_t irq_flags;
+
+    if (cpu_id >= QM_SCHED_MAX_CPUS ||
+        g_pending_block_task[cpu_id] == NULL)
+        return;
+
+    irq_flags = task_lock_acquire();
+    task = g_pending_block_task[cpu_id];
+    g_pending_block_task[cpu_id] = NULL;
+    if (task != NULL && task->state == TASK_BLOCKING) {
+        task->state = TASK_BLOCKED;
+        if (task->wake_pending != 0U) {
+            task->wake_pending = 0U;
+            task_ready_wake_locked(task);
+        }
+    }
+    task_lock_release(irq_flags);
 }
 
 /* Caller must hold g_task_table_lock. */
@@ -466,7 +506,8 @@ int task_set_address_space(uint32_t task_id,
     uintptr_t irq_flags = task_lock_acquire();
     if (task_id >= TASK_COUNT || tasks[task_id].process_id != 0 ||
         tasks[task_id].state == TASK_DEAD ||
-        tasks[task_id].state == TASK_BLOCKED) {
+        tasks[task_id].state == TASK_BLOCKED ||
+        tasks[task_id].state == TASK_BLOCKING) {
         task_lock_release(irq_flags);
         return -1;
     }
@@ -598,30 +639,31 @@ static int task_switch_to_ready(task_state_t old_state)
      * keep running, otherwise the wakeup would be dropped.
      */
     if (old_state == TASK_BLOCKED && old->wake_pending != 0U) {
+        uint64_t process_id = old->process_id;
         old->wake_pending = 0U;
         old->wake_tick = 0U;
         old->state = TASK_RUNNING;
-        /*
-         * A waker that saw BLOCKED already put this task back on its run queue
-         * (task_ready_wake_locked).  Consuming the wake means the task keeps
-         * running, so that queue entry is now stale: leaving it behind made the
-         * task queued while RUNNING, and the next yield enqueued it a second
-         * time (the "N task(s) were queued twice" stress failures).
-         */
         if (old->queued != 0U) {
             (void)qm_sched_cpu_remove(old->home_cpu, (void *)old);
             old->queued = 0U;
         }
         task_lock_release(irq_flags);
+        if (process_id != 0U)
+            (void)qm_process_runtime_wake(process_id);
         return 0;
     }
 
     next_index = task_find_ready(cpu_id, cpu_index[cpu_id]);
     if (next_index < 0) {
-        /* Nothing runnable: an idle context simply keeps running. */
-        old->state = TASK_RUNNING;
+        uint64_t process_id =
+            (old_state == TASK_BLOCKED) ? old->process_id : 0U;
+        /* No replacement context exists, so a block request is cancelled. */
+        old->state = (old_state == TASK_DEAD) ? TASK_DEAD : TASK_RUNNING;
+        old->wake_tick = 0U;
         *quantum = 0U;
         task_lock_release(irq_flags);
+        if (process_id != 0U)
+            (void)qm_process_runtime_wake(process_id);
         return 0;
     }
     next = &tasks[(unsigned int)next_index];
@@ -632,9 +674,16 @@ static int task_switch_to_ready(task_state_t old_state)
         return 0;
     }
 
-    if (old_is_idle)
+    if (old_is_idle) {
         old->state = TASK_RUNNING; /* idle is RUNNING exactly while it executes */
-    else {
+    } else if (old_state == TASK_BLOCKED) {
+        /*
+         * BLOCKING is not dispatchable or migratable.  switch.S changes it to
+         * BLOCKED (or READY if a wake arrived) only after saving old->ctx.
+         */
+        old->state = TASK_BLOCKING;
+        g_pending_block_task[cpu_id] = old;
+    } else {
         old->state = old_state;
         if (old_state == TASK_READY)
             (void)task_ready_enqueue_locked(old);
@@ -654,27 +703,35 @@ static int task_switch_to_ready(task_state_t old_state)
 
     if (task_activate_address_space(next) != VM_OK) {
         uintptr_t restore_flags;
+        int restore_process_runtime = 0;
 
         /*
          * The switch never happened, so put the CPU back on the context that is
          * actually executing instead of leaving current pointing at a task that
-         * was never entered.  Discard the unusable task and keep this CPU
-         * scheduling; printing a line per yield here is what turned one bad
-         * task into a console flood that buried every other symptom.
+         * was never entered.
          */
         restore_flags = task_lock_acquire();
         next->state = TASK_DEAD;
+        if (g_pending_block_task[cpu_id] == old)
+            g_pending_block_task[cpu_id] = NULL;
         if (old->queued != 0U) {
             (void)qm_sched_cpu_remove(cpu_id, old);
             old->queued = 0U;
         }
-        old->state = TASK_RUNNING;
+        if (old_state == TASK_BLOCKED && old->process_id != 0U &&
+            old->wake_pending == 0U)
+            restore_process_runtime = 1;
+        old->wake_pending = 0U;
+        old->wake_tick = 0U;
+        old->state = (old_state == TASK_DEAD) ? TASK_DEAD : TASK_RUNNING;
         if (old->switches != 0U)
             old->switches--;
         cpu_index[cpu_id] = (unsigned int)old_index;
         task_set_current_local(old);
         task_lock_release(restore_flags);
         task_irq_restore(irq_flags);
+        if (restore_process_runtime)
+            (void)qm_process_runtime_wake(old->process_id);
         serial_line_begin();
         serial_puts("Scheduler: task address-space activation failed; task discarded.\n");
         serial_line_end();
@@ -702,7 +759,8 @@ static void task_wake_expired(void)
     now = __atomic_load_n(&scheduler_ticks, __ATOMIC_ACQUIRE);
     for (i = 0; i < TASK_COUNT; ++i) {
         struct task *task = &tasks[i];
-        if (task->state != TASK_BLOCKED || task->wake_tick == 0U)
+        if ((task->state != TASK_BLOCKED &&
+             task->state != TASK_BLOCKING) || task->wake_tick == 0U)
             continue;
         if ((int64_t)(now - task->wake_tick) < 0)
             continue;
@@ -737,6 +795,7 @@ void task_init(void)
     for (i = 0U; i < QM_SCHED_MAX_CPUS; ++i) {
         __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[i],
                          (uint64_t *)0, __ATOMIC_RELEASE);
+        g_pending_block_task[i] = NULL;
         task_init_one(&idle_tasks[i], TASK_INVALID_ID, task_idle, TASK_READY);
         idle_tasks[i].home_cpu = i;
         idle_tasks[i].queued = 0U;
@@ -870,7 +929,8 @@ int task_wake_task(uint32_t task_id)
         return -1;
     }
     task = &tasks[task_id];
-    if (task->state != TASK_BLOCKED) {
+    if (task->state != TASK_BLOCKED &&
+        task->state != TASK_BLOCKING) {
         task_lock_release(irq_flags);
         return -1;
     }
@@ -901,6 +961,17 @@ int task_wake_task_pending(uint32_t task_id)
         }
         task->wake_pending = 0U;
         task_ready_wake_locked(task);
+        task_lock_release(irq_flags);
+        return 0;
+    }
+    if (task->state == TASK_BLOCKING) {
+        if (task->process_id != 0 &&
+            qm_process_runtime_wake(task->process_id) != QM_OK) {
+            task_lock_release(irq_flags);
+            return -1;
+        }
+        task->wake_tick = 0U;
+        task->wake_pending = 1U;
         task_lock_release(irq_flags);
         return 0;
     }
