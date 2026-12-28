@@ -2,6 +2,7 @@
 #include "qmjy/process_runtime.h"
 #include "qmjy/x86_64_trap.h"
 #include "qmjy/user_access.h"
+#include "qmjy/smp.h"
 #include <stdint.h>
 
 static const char *exception_messages[] = {
@@ -98,13 +99,45 @@ kernel_panic:
         panic_puts(exception_messages[frame->vector]);
     else
         panic_puts("Unknown");
+    {
+        qm_smp_cpu_local_t *cpu = qm_smp_cpu_local_current();
+        if (cpu != NULL) {
+            panic_puts("\nCPU logical="); panic_dec(cpu->logical_id);
+            panic_puts(" apic="); panic_hex(cpu->apic_id);
+            panic_puts(" current_task="); panic_hex((uint64_t)(uintptr_t)cpu->current_task);
+        } else {
+            panic_puts("\nCPU logical=<unregistered>");
+        }
+    }
     if (frame != NULL) {
-        panic_puts("\nVector: ");     panic_hex(frame->vector);
-        panic_puts("\nVector Dec: "); panic_dec(frame->vector);
-        panic_puts("\nError Code: "); panic_hex(frame->error_code);
-        panic_puts("\nRIP: ");        panic_hex(frame->rip);
-        panic_puts("\nCS: ");         panic_hex(frame->cs);
-        panic_puts("\nRFLAGS: ");     panic_hex(frame->rflags);
+        panic_puts("\nFrame: ");       panic_hex((uint64_t)(uintptr_t)frame);
+        panic_puts("\nVector: ");      panic_hex(frame->vector);
+        panic_puts("\nVector Dec: ");  panic_dec(frame->vector);
+        panic_puts("\nError Code: ");  panic_hex(frame->error_code);
+        panic_puts("\nRIP: ");         panic_hex(frame->rip);
+        panic_puts("\nCS: ");          panic_hex(frame->cs);
+        panic_puts("\nRFLAGS: ");      panic_hex(frame->rflags);
+        if ((frame->cs & 3U) == 3U) {
+            panic_puts("\nInterrupted RSP: "); panic_hex(frame->user_rsp);
+        } else {
+            panic_puts("\nInterrupted RSP: ");
+            panic_hex((uint64_t)(uintptr_t)frame + 160U);
+        }
+        panic_puts("\nRAX: "); panic_hex(frame->rax);
+        panic_puts(" RBX: "); panic_hex(frame->rbx);
+        panic_puts(" RCX: "); panic_hex(frame->rcx);
+        panic_puts(" RDX: "); panic_hex(frame->rdx);
+        panic_puts("\nRBP: "); panic_hex(frame->rbp);
+        panic_puts(" RSI: "); panic_hex(frame->rsi);
+        panic_puts(" RDI: "); panic_hex(frame->rdi);
+        panic_puts("\nR8: ");  panic_hex(frame->r8);
+        panic_puts(" R9: ");    panic_hex(frame->r9);
+        panic_puts(" R10: ");   panic_hex(frame->r10);
+        panic_puts(" R11: ");   panic_hex(frame->r11);
+        panic_puts("\nR12: "); panic_hex(frame->r12);
+        panic_puts(" R13: ");   panic_hex(frame->r13);
+        panic_puts(" R14: ");   panic_hex(frame->r14);
+        panic_puts(" R15: ");   panic_hex(frame->r15);
     }
     if (frame != NULL && frame->vector == 14) {
         __asm__ volatile("mov %%cr2, %0" : "=r"(cr2));
