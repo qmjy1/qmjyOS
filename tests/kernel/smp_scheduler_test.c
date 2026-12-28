@@ -450,9 +450,24 @@ static void test_dispatch_owns_task(void)
     assert(task_migrate(first, 1U) == 0);
     assert(task_migrate(second, 1U) == 0);
     assert(qm_sched_cpu_queue_count(1U) == 2U);
+    assert(ring3_saved_kernel_rsp_slot_current() ==
+           &current_task->ring3_kernel_rsp);
 
     tls_cpu.logical_id = 1U;
     assert(task_ap_dispatch_once(1U) == 1);
+    /* AP dispatch must update only the AP's saved Ring 3 continuation slot. */
+    {
+        struct task *ap_task =
+            (struct task *)qm_sched_cpu_current_task(1U);
+        assert(ap_task != NULL);
+        assert(ring3_saved_kernel_rsp_slot_current() ==
+               &ap_task->ring3_kernel_rsp);
+    }
+    tls_cpu.logical_id = 0U;
+    assert(ring3_saved_kernel_rsp_slot_current() ==
+           &current_task->ring3_kernel_rsp);
+    tls_cpu.logical_id = 1U;
+
     /* Exactly one task was taken off the queue and published as RUNNING. */
     assert(qm_sched_cpu_queue_count(1U) == 1U);
     assert(task_get_state(first) == TASK_RUNNING);
