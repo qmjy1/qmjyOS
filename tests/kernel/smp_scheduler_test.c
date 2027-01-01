@@ -37,10 +37,23 @@ void task_trampoline(void)
 {
 }
 
+static unsigned int g_handoff_mode;
+static unsigned int g_handoff_checks;
+static struct task *g_last_switch_task;
+static void check_handoff_before_save(struct context **old_context);
+/* Weak only so the new regression can also be run against unmodified main. */
+void task_context_switch_saved(void) __attribute__((weak));
+
 void switch_to(struct context **old_context, struct context *new_context)
 {
+    if (g_handoff_mode != 0U)
+        check_handoff_before_save(old_context);
+    g_last_switch_task = (struct task *)qm_sched_cpu_current_task(
+        qm_sched_cpu_logical_id());
     if (old_context != NULL)
         *old_context = new_context;
+    if (task_context_switch_saved != NULL)
+        task_context_switch_saved();
 }
 
 
@@ -131,6 +144,31 @@ static _Thread_local qm_smp_cpu_local_t tls_cpu;
 qm_smp_cpu_local_t *qm_smp_cpu_local_current(void)
 {
     return &tls_cpu;
+}
+
+/* A deterministic pause exactly where the kernel has not saved old->ctx. */
+static void check_handoff_before_save(struct context **old_context)
+{
+    struct task *old = (struct task *)((char *)old_context -
+                                      offsetof(struct task, ctx));
+    uint32_t self = tls_cpu.logical_id;
+    task_state_t state;
+    int queued;
+
+    assert(old_context != NULL);
+    assert(task_get_ownership_snapshot(old->id, &state, &queued) == 0);
+    /* Appended internal state: compile the same negative test on old main. */
+    assert(state == (task_state_t)(TASK_DEAD + 1));
+    assert(queued == 0);
+    tls_cpu.logical_id = 1U;
+    assert(task_migrate(old->id, 1U) != 0);
+    if (g_handoff_mode == 2U) {
+        assert(task_wake_task(old->id) == 0);
+        assert(task_is_queued(old->id) == 0);
+        assert(task_get_state(old->id) == (task_state_t)(TASK_DEAD + 1));
+    }
+    tls_cpu.logical_id = self;
+    ++g_handoff_checks;
 }
 
 /* ------------------------------------------------------------- fixtures */
@@ -664,6 +702,76 @@ static void test_block_wake_race(void)
     assert(atomic_load(&g_race_violations) == 0U);
 }
 
+static void test_context_handoff_ownership(void)
+{
+    tls_cpu.logical_id = 0U;
+    task_init();
+    g_handoff_checks = 0U;
+    g_handoff_mode = 1U;
+    task_yield();
+    g_handoff_mode = 0U;
+    assert(g_handoff_checks == 1U);
+    assert(task_get_state(0U) == TASK_READY);
+    assert(task_is_queued(0U) == 1);
+    assert(task_home_cpu(0U) == 0U);
+
+    task_init();
+    g_handoff_checks = 0U;
+    g_handoff_mode = 2U;
+    assert(task_block_current() == 0);
+    g_handoff_mode = 0U;
+    assert(g_handoff_checks == 1U);
+    /* The racing wake is published only after the mock save boundary. */
+    assert(task_get_state(0U) == TASK_READY);
+    assert(task_is_queued(0U) == 1);
+    assert(task_migrate(0U, 1U) == 0);
+    assert(task_home_cpu(0U) == 1U);
+}
+
+static void test_ap_dispatch_cursor_and_idle_park(void)
+{
+    uint32_t first, second;
+    struct task *running;
+
+    tls_cpu.logical_id = 0U;
+    task_init();
+    assert(task_create_kernel_thread((void (*)(void *))task_trampoline, NULL,
+                                     0U, 1U, 0x91U, &first) == 0);
+    assert(task_create_kernel_thread((void (*)(void *))task_trampoline, NULL,
+                                     0U, 1U, 0x92U, &second) == 0);
+    assert(task_migrate(first, 1U) == 0);
+    assert(task_migrate(second, 1U) == 0);
+    assert(task_migrate(1U, 1U) == 0);
+    tls_cpu.logical_id = 1U;
+    assert(task_ap_dispatch_once(1U) == 1);
+    running = g_last_switch_task;
+    assert(running != NULL && running->id == first);
+    assert(qm_sched_cpu_set_current(1U, running) == QM_OK);
+    task_yield();
+    /* Cursor must start after first, not the stale BSP/demo index zero. */
+    assert(g_last_switch_task->id == second);
+
+    tls_cpu.logical_id = 0U;
+    task_init();
+    assert(task_create_kernel_thread((void (*)(void *))task_trampoline, NULL,
+                                     0U, 1U, 0x93U, &first) == 0);
+    assert(task_migrate(first, 1U) == 0);
+    tls_cpu.logical_id = 1U;
+    assert(task_ap_dispatch_once(1U) == 1);
+    running = g_last_switch_task;
+    assert(running->id == first);
+    assert(qm_sched_cpu_set_current(1U, running) == QM_OK);
+    assert(task_sleep_current(3U) == 0);
+    /* With no ordinary replacement, park on this CPU's own idle context. */
+    assert(task_get_state(first) == TASK_BLOCKED);
+    assert(task_is_queued(first) == 0);
+    assert(qm_sched_cpu_current_task(1U) == qm_sched_cpu_idle_task(1U));
+    tls_cpu.logical_id = 0U;
+    assert(task_wake_task(first) == 0);
+    assert(task_get_state(first) == TASK_READY);
+    assert(task_is_queued(first) == 1);
+}
+
 int main(void)
 {
     test_state_basics();
@@ -677,6 +785,8 @@ int main(void)
     test_dispatch_owns_task();
     test_dispatch_vs_migrate_race();
     test_block_wake_race();
+    test_context_handoff_ownership();
+    test_ap_dispatch_cursor_and_idle_park();
 
     puts("Per-CPU scheduler state, affinity and cross-core reschedule: PASS");
     return 0;

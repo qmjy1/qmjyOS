@@ -416,6 +416,8 @@ qm_status_t qm_task_query(qm_task_id_t id, qm_task_info_t *info)
             info->state = QM_TASK_READY;
             break;
         case TASK_RUNNING:
+        case TASK_SWITCHING:
+            /* A switching task still owns its outgoing execution context. */
             info->state = QM_TASK_RUNNING;
             break;
         case TASK_BLOCKED:

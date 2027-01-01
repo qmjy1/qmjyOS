@@ -16,6 +16,8 @@
 #  48: return RIP (位于 context 之后，不属于 struct context)
 
 switch_to:
+    /* All scheduler ownership handoffs are non-interruptible. */
+    cli
     push %rbp
     push %rbx
     push %r12
@@ -24,7 +26,13 @@ switch_to:
     push %r15
 
     mov %rsp, (%rdi)
-    mov %rsi, %rsp
+    /* Do not touch the outgoing stack after publishing its parked context.
+       R13 is callee-saved, so the handoff hook preserves the incoming RSP. */
+    mov %rsi, %r13
+    mov %r13, %rsp
+    andq $-16, %rsp
+    call task_context_switch_saved
+    mov %r13, %rsp
 
     pop %r15
     pop %r14

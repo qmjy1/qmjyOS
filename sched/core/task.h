@@ -20,7 +20,9 @@ typedef enum task_state {
     TASK_READY,
     TASK_RUNNING,
     TASK_BLOCKED,
-    TASK_DEAD
+    TASK_DEAD,
+    /* The outgoing context is not safe to resume until switch_to parks it. */
+    TASK_SWITCHING
 } task_state_t;
 
 struct context {
@@ -59,6 +61,8 @@ struct task {
 };
 
 void task_init(void);
+/* Called on the incoming stack after the outgoing context has been saved. */
+void task_context_switch_saved(void);
 int task_set_address_space(uint32_t task_id, vm_address_space_t *address_space);
 int task_configure_user_process(uint32_t task_id, uint64_t process_id,
                                 uint64_t user_stack_pointer,

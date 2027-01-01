@@ -53,6 +53,8 @@ make -B -j2 \
     test-process \
     test-process-runtime \
     test-scheduler-aspace \
+    test-smp-scheduler \
+    test-pci-mmio-intx \
     test-thread-lifecycle \
     test-block-device \
     test-scheduler-policy \
