@@ -27,6 +27,7 @@ void switch_to(struct context **old_context, struct context *new_context)
 {
     if (old_context != NULL)
         *old_context = new_context;
+    task_context_switch_saved();
 }
 
 static uint64_t observed_tss_rsp0;

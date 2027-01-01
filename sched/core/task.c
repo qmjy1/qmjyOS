@@ -46,6 +46,8 @@ extern void qm_smp_stress_note_wake_requeue_failed(void) __attribute__((weak));
 static struct task tasks[TASK_COUNT];
 static struct task idle_tasks[QM_SCHED_MAX_CPUS];
 static uint64_t *g_ring3_saved_kernel_rsp_slots[QM_SCHED_MAX_CPUS];
+static struct task *g_pending_switch_task[QM_SCHED_MAX_CPUS];
+static task_state_t g_pending_switch_state[QM_SCHED_MAX_CPUS];
 struct task *current_task = 0;
 static unsigned int cpu_index[QM_SCHED_MAX_CPUS];
 static uint32_t task_quantum_elapsed = 0;
@@ -194,6 +196,11 @@ static qm_status_t task_ready_enqueue_locked(struct task *task)
 static void task_ready_wake_locked(struct task *task)
 {
     task->wake_tick = 0U;
+    if (task->state == TASK_SWITCHING) {
+        /* The saved RSP is not yet safe to run on a remote CPU. */
+        task->wake_pending = 1U;
+        return;
+    }
     task->state = TASK_READY;
     if (task_ready_enqueue_locked(task) == QM_OK) {
         (void)qm_sched_cpu_resched(task->home_cpu);
@@ -209,6 +216,38 @@ static void task_ready_wake_locked(struct task *task)
     task->state = TASK_BLOCKED;
     task->wake_pending = 1U;
     QM_SMP_STRESS_HOOK(qm_smp_stress_note_wake_requeue_failed);
+}
+
+/*
+ * Called by switch.S on the INCOMING stack, after old->ctx was saved and the
+ * outgoing stack stopped being used. Only now can READY/BLOCKED/DEAD ownership
+ * be published: even a READY task can migrate to another CPU immediately.
+ */
+void task_context_switch_saved(void)
+{
+    uint32_t cpu_id = task_local_cpu_id();
+    struct task *task;
+    task_state_t state;
+    uintptr_t irq_flags;
+
+    if (cpu_id >= QM_SCHED_MAX_CPUS ||
+        g_pending_switch_task[cpu_id] == NULL)
+        return;
+    irq_flags = task_lock_acquire();
+    task = g_pending_switch_task[cpu_id];
+    state = g_pending_switch_state[cpu_id];
+    g_pending_switch_task[cpu_id] = NULL;
+    if (task != NULL && task->state == TASK_SWITCHING) {
+        task->state = state;
+        if (state == TASK_READY) {
+            if (task_ready_enqueue_locked(task) == QM_OK)
+                (void)qm_sched_cpu_resched(task->home_cpu);
+        } else if (state == TASK_BLOCKED && task->wake_pending != 0U) {
+            task->wake_pending = 0U;
+            task_ready_wake_locked(task);
+        }
+    }
+    task_lock_release(irq_flags);
 }
 
 /* Caller must hold g_task_table_lock. */
@@ -466,7 +505,8 @@ int task_set_address_space(uint32_t task_id,
     uintptr_t irq_flags = task_lock_acquire();
     if (task_id >= TASK_COUNT || tasks[task_id].process_id != 0 ||
         tasks[task_id].state == TASK_DEAD ||
-        tasks[task_id].state == TASK_BLOCKED) {
+        tasks[task_id].state == TASK_BLOCKED ||
+        tasks[task_id].state == TASK_SWITCHING) {
         task_lock_release(irq_flags);
         return -1;
     }
@@ -613,18 +653,24 @@ static int task_switch_to_ready(task_state_t old_state)
             old->queued = 0U;
         }
         task_lock_release(irq_flags);
+        if (old->process_id != 0U)
+            (void)qm_process_runtime_wake(old->process_id);
         return 0;
     }
 
     next_index = task_find_ready(cpu_id, cpu_index[cpu_id]);
     if (next_index < 0) {
-        /* Nothing runnable: an idle context simply keeps running. */
-        old->state = TASK_RUNNING;
-        *quantum = 0U;
-        task_lock_release(irq_flags);
-        return 0;
+        if (old_is_idle || old_state == TASK_READY) {
+            old->state = TASK_RUNNING;
+            *quantum = 0U;
+            task_lock_release(irq_flags);
+            return 0;
+        }
+        /* Blocking/exiting must park even when no ordinary task is ready. */
+        next = idle;
+    } else {
+        next = &tasks[(unsigned int)next_index];
     }
-    next = &tasks[(unsigned int)next_index];
     if (next == old) {
         old->state = TASK_RUNNING;
         *quantum = 0U;
@@ -632,18 +678,17 @@ static int task_switch_to_ready(task_state_t old_state)
         return 0;
     }
 
-    if (old_is_idle)
-        old->state = TASK_RUNNING; /* idle is RUNNING exactly while it executes */
-    else {
-        old->state = old_state;
-        if (old_state == TASK_READY)
-            (void)task_ready_enqueue_locked(old);
+    if (!old_is_idle) {
+        old->state = TASK_SWITCHING;
+        g_pending_switch_task[cpu_id] = old;
+        g_pending_switch_state[cpu_id] = old_state;
     }
     next->state = TASK_RUNNING;
     (void)qm_sched_cpu_remove(cpu_id, next);
     next->queued = 0U;
     old->switches++;
-    cpu_index[cpu_id] = (unsigned int)next_index;
+    if (next_index >= 0)
+        cpu_index[cpu_id] = (unsigned int)next_index;
     task_set_current_local(next);
     (void)qm_sched_cpu_note_switch(cpu_id);
     *quantum = 0U;
@@ -664,11 +709,15 @@ static int task_switch_to_ready(task_state_t old_state)
          */
         restore_flags = task_lock_acquire();
         next->state = TASK_DEAD;
+        g_pending_switch_task[cpu_id] = NULL;
         if (old->queued != 0U) {
             (void)qm_sched_cpu_remove(cpu_id, old);
             old->queued = 0U;
         }
-        old->state = TASK_RUNNING;
+        old->state = (old_state == TASK_DEAD) ? TASK_DEAD : TASK_RUNNING;
+        old->wake_tick = 0U;
+        if (old_state == TASK_BLOCKED && old->process_id != 0U)
+            (void)qm_process_runtime_wake(old->process_id);
         if (old->switches != 0U)
             old->switches--;
         cpu_index[cpu_id] = (unsigned int)old_index;
@@ -702,7 +751,8 @@ static void task_wake_expired(void)
     now = __atomic_load_n(&scheduler_ticks, __ATOMIC_ACQUIRE);
     for (i = 0; i < TASK_COUNT; ++i) {
         struct task *task = &tasks[i];
-        if (task->state != TASK_BLOCKED || task->wake_tick == 0U)
+        if ((task->state != TASK_BLOCKED &&
+             task->state != TASK_SWITCHING) || task->wake_tick == 0U)
             continue;
         if ((int64_t)(now - task->wake_tick) < 0)
             continue;
@@ -735,6 +785,8 @@ void task_init(void)
         tasks[i].queued = 0U;
     }
     for (i = 0U; i < QM_SCHED_MAX_CPUS; ++i) {
+        g_pending_switch_task[i] = NULL;
+        g_pending_switch_state[i] = TASK_UNUSED;
         __atomic_store_n(&g_ring3_saved_kernel_rsp_slots[i],
                          (uint64_t *)0, __ATOMIC_RELEASE);
         task_init_one(&idle_tasks[i], TASK_INVALID_ID, task_idle, TASK_READY);
@@ -870,7 +922,8 @@ int task_wake_task(uint32_t task_id)
         return -1;
     }
     task = &tasks[task_id];
-    if (task->state != TASK_BLOCKED) {
+    if (task->state != TASK_BLOCKED &&
+        task->state != TASK_SWITCHING) {
         task_lock_release(irq_flags);
         return -1;
     }
@@ -893,7 +946,7 @@ int task_wake_task_pending(uint32_t task_id)
         return -1;
     }
     task = &tasks[task_id];
-    if (task->state == TASK_BLOCKED) {
+    if (task->state == TASK_BLOCKED || task->state == TASK_SWITCHING) {
         if (task->process_id != 0 &&
             qm_process_runtime_wake(task->process_id) != QM_OK) {
             task_lock_release(irq_flags);
@@ -1268,14 +1321,17 @@ int task_ap_dispatch_once(uint32_t cpu_id)
         return 0;
     }
     next->state = TASK_RUNNING;
+    cpu_index[cpu_id] = next->id;
     (void)qm_sched_cpu_set_current(cpu_id, (void *)next);
-    task_lock_release(irq_flags);
+    qm_spin_unlock(&g_task_table_lock);
 
     if (task_activate_address_space(next) != VM_OK) {
         irq_flags = task_lock_acquire();
         next->state = TASK_DEAD;
         task_lock_release(irq_flags);
         (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
+        task_activate_kernel_stack(idle);
+        task_irq_restore(irq_flags);
         return -1;
     }
     task_activate_kernel_stack(next);
@@ -1285,6 +1341,7 @@ int task_ap_dispatch_once(uint32_t cpu_id)
     /* Resumes here after the task blocks, exits or is preempted away. */
     (void)qm_sched_cpu_set_current(cpu_id, (void *)idle);
     task_activate_kernel_stack(idle);
+    task_irq_restore(irq_flags);
     return 1;
 }
 
@@ -1297,6 +1354,9 @@ int task_ap_dispatch_once(uint32_t cpu_id)
 int task_start_ap_scheduler(uint32_t cpu_id)
 {
     struct task *idle;
+#ifndef VM_HOST_TEST
+    __asm__ volatile("cli" ::: "memory");
+#endif
 
     if (!task_smp_scheduler_enabled() || cpu_id == 0U ||
         cpu_id >= QM_SCHED_MAX_CPUS || !scheduler_started)
@@ -1318,7 +1378,7 @@ int task_start_ap_scheduler(uint32_t cpu_id)
     for (;;) {
         if (task_ap_dispatch_once(cpu_id) == 0) {
 #ifndef VM_HOST_TEST
-            __asm__ volatile("sti; hlt" ::: "memory");
+            __asm__ volatile("sti; hlt; cli" ::: "memory");
 #endif
         }
     }

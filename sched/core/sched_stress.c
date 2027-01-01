@@ -105,13 +105,18 @@ void qm_smp_stress_note_wake_requeue_failed(void)
 
 static void stress_heartbeat(uint32_t worker)
 {
-    uint32_t cpu = qm_sched_cpu_logical_id();
+    uint32_t cpu;
     uint64_t seq;
 
-    if (cpu >= QM_SCHED_MAX_CPUS)
-        return;
-    seq = __atomic_add_fetch(&g_cpu_hb_seq[cpu], 1U, __ATOMIC_RELAXED) + 1U;
+    /* Pin CPU identity and sequence allocation to one non-preemptible line.
+       Sampling before this scope permits migration and reordered heartbeats. */
     serial_line_begin();
+    cpu = qm_sched_cpu_logical_id();
+    if (cpu >= QM_SCHED_MAX_CPUS) {
+        serial_line_end();
+        return;
+    }
+    seq = __atomic_add_fetch(&g_cpu_hb_seq[cpu], 1U, __ATOMIC_RELAXED);
     serial_puts("[SMP-STRESS] hb cpu=");
     stress_put_hex32(cpu);
     serial_puts(" seq=");

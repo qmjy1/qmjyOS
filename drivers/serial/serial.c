@@ -202,10 +202,12 @@ static uint32_t serial_line_depth[QM_SERIAL_SLOTS];
 
 void serial_line_begin(void)
 {
+    /* Resolve the CPU buffer only after preventing a task migration. */
+    uint64_t flags = serial_irq_save();
     uint32_t slot = serial_cpu_slot();
 
     if (serial_line_depth[slot] == 0U)
-        serial_line_flags[slot] = serial_irq_save();
+        serial_line_flags[slot] = flags;
     if (serial_line_depth[slot] != 0xFFFFFFFFU)
         serial_line_depth[slot]++;
 }
